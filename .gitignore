@@ -221,3 +221,36 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Mac
+.DS_Store
+
+# Datasets (stored in S3, too big for git)
+data/raw/
+data/processed/
+*.csv
+*.parquet
+*.zip
+
+# Keep the small demo file and schema
+!data/demo_traffic.csv
+!data/feature_schema.json
+
+# Trained models and preprocessors (stored in S3)
+*.h5
+*.keras
+*.pt
+*.pth
+*.pkl
+*.joblib
+saved_models/
+model/checkpoints/
+
+# Monitoring data created when containers run
+monitoring/grafana-data/
+monitoring/prometheus-data/
+
+# Cloud keys
+*.pem
+*.key
+credentials.json
