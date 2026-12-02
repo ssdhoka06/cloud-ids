@@ -10,7 +10,7 @@ param([switch]$Monitoring, [switch]$Down, [string]$Target = "C:\cloud-ids-run")
 $src = (Resolve-Path "$PSScriptRoot\..\..").Path
 New-Item -ItemType Directory -Force $Target | Out-Null
 robocopy $src $Target /MIR /XD .git venv .venv node_modules __pycache__ raw processed .vercel `
-    /XF *.pyc /NFL /NDL /NJH /NJS /NP | Out-Null
+    /XF *.pyc .env /NFL /NDL /NJH /NJS /NP | Out-Null
 New-Item -ItemType Directory -Force "$Target\saved_models" | Out-Null
 
 Push-Location $Target
