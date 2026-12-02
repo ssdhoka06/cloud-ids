@@ -13,6 +13,14 @@
     document.startViewTransition ? document.startViewTransition(go) : go();
   });
 
+  /* ---------- phone menu ---------- */
+  const menuBtn = $("#menuBtn"), navEl = $("#nav");
+  const setMenu = (open) => { navEl.classList.toggle("open", open); menuBtn.setAttribute("aria-expanded", String(open)); };
+  menuBtn.addEventListener("click", () => setMenu(!navEl.classList.contains("open")));
+  navEl.addEventListener("click", (e) => { if (e.target.closest("a")) setMenu(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") setMenu(false); });
+  document.addEventListener("click", (e) => { if (!e.target.closest("#nav, #menuBtn")) setMenu(false); });
+
   /* ---------- nav: active section ---------- */
   const links = $$("#nav a");
   const spy = new IntersectionObserver((es) => es.forEach((e) => {
@@ -178,6 +186,7 @@
   // screenshot helpers: ?shot shows everything, ?y=1200 jumps to a scroll position
   const qs = new URLSearchParams(location.search);
   if (qs.has("shot")) $$(".reveal").forEach((n) => n.classList.add("in"));
+  if (qs.has("menu")) setMenu(true);
   if (qs.has("only")) { // ?only=works,results renders just those sections
     const keep = qs.get("only").split(",");
     $$("main > section").forEach((s) => { if (!keep.includes(s.id)) s.style.display = "none"; });

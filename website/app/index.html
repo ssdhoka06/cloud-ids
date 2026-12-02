@@ -94,13 +94,13 @@
       </div>
 
       <div class="card flush"><div class="card-h" style="padding:22px 24px 0"><h3>What the labels mean</h3></div>
-        <table class="tbl"><thead><tr><th>Label</th><th>Meaning</th><th>Typical example</th></tr></thead><tbody>
+        <div class="tbl-scroll"><table class="tbl"><thead><tr><th>Label</th><th>Meaning</th><th>Typical example</th></tr></thead><tbody>
           <tr><td><span class="lbl" style="--c:var(--c-normal)">normal</span></td><td>Ordinary, legitimate traffic</td><td class="muted">A web page request over HTTP</td></tr>
           <tr><td><span class="lbl" style="--c:var(--c-dos)">dos</span></td><td>Denial of service: flooding a server so real users cannot reach it</td><td class="muted">SYN flood (neptune), ICMP echo flood (smurf)</td></tr>
           <tr><td><span class="lbl" style="--c:var(--c-probe)">probe</span></td><td>Scanning to find open ports, hosts or weaknesses</td><td class="muted">Port sweep, nmap scan</td></tr>
           <tr><td><span class="lbl" style="--c:var(--c-r2l)">r2l</span></td><td>Remote to local: an outsider trying to get a login on the machine</td><td class="muted">Password guessing over FTP or Telnet</td></tr>
           <tr><td><span class="lbl" style="--c:var(--c-u2r)">u2r</span></td><td>User to root: a local user trying to gain administrator rights</td><td class="muted">Buffer overflow to a root shell</td></tr>
-        </tbody></table></div>
+        </tbody></table></div></div>
 
       <div class="faq card">
         <h3>Good to know</h3>
@@ -164,13 +164,13 @@
       <div class="card"><div class="card-h"><h3>Load balancing</h3><span class="muted small">Which container answered each of the last health checks</span></div>
         <div id="lbChart" class="lb"></div><div class="lb-legend" id="lbLegend"></div></div>
       <div class="card"><div class="card-h"><h3>Endpoints</h3></div>
-        <table class="tbl"><thead><tr><th>Method</th><th>Path</th><th>Purpose</th></tr></thead><tbody>
+        <div class="tbl-scroll"><table class="tbl"><thead><tr><th>Method</th><th>Path</th><th>Purpose</th></tr></thead><tbody>
           <tr><td><span class="m post">POST</span></td><td class="mono">/api/predict</td><td>CSV upload, returns a label and confidence per record</td></tr>
           <tr><td><span class="m post">POST</span></td><td class="mono">/api/predict/json</td><td>JSON list of records</td></tr>
           <tr><td><span class="m get">GET</span></td><td class="mono">/api/health</td><td>Health check and the container that answered</td></tr>
           <tr><td><span class="m get">GET</span></td><td class="mono">/api/status</td><td>Model mode, feature count, S3 logging, limits</td></tr>
           <tr><td><span class="m get">GET</span></td><td class="mono">/api/schema</td><td>The 41 input columns in order</td></tr>
-        </tbody></table></div>
+        </tbody></table></div></div>
     </section>
   </main>
 </div>

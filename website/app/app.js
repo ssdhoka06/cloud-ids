@@ -262,15 +262,15 @@
   const FALLBACK = { cnn: [0.7436, 0.7476, 0.7436, 0.7174, 0.9317, 804.4], dnn: [0.7814, 0.8077, 0.7814, 0.7631, 0.916, 65.0], rf: [0.7385, 0.8005, 0.7385, 0.6911, 0.9455, 9.5],
     svm: [0.7597, 0.7304, 0.7597, 0.7256, 0.9286, 20.7], nb: [0.5605, 0.6729, 0.5605, 0.532, 0.6955, 0.1] };
   let modelData = null;
-  async function loadModels() {
+  function loadModels() {
+    // cache the promise, so a second call while loading waits for the same data
     if (modelData) return modelData;
-    modelData = {};
-    for (const [k] of MODELS) {
+    modelData = Promise.all(MODELS.map(async ([k]) => {
       let got = null;
       for (const b of RESULT_BASES) { try { const r = await fetch(`${b}results_${k}.json`, { cache: "no-store" }); if (r.ok) { got = await r.json(); got._base = b; break; } } catch (_) {} }
       if (!got && FALLBACK[k]) { const f = FALLBACK[k]; got = { accuracy: f[0], precision: f[1], recall: f[2], f1_score: f[3], roc_auc: f[4], train_seconds: f[5] }; }
-      modelData[k] = got;
-    }
+      return [k, got];
+    })).then(Object.fromEntries);
     return modelData;
   }
   async function renderModels() {
