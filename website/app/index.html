@@ -14,11 +14,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="team-console.css">
 </head>
 <body>
 <header class="top">
   <a class="logo" href="../index.html" title="Back to the website"><span class="mark"></span>Cloud IDS <span class="sep">/</span> <span class="sub">Console</span></a>
   <div class="top-r">
+    <button class="search" id="openPalette" aria-label="Search or jump to a page"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span>Search or jump to</span><kbd id="kbd">Ctrl K</kbd></button>
     <span class="api" id="apiPill"><i></i><span>Checking API…</span></span>
     <button class="icon" id="themeBtn" aria-label="Toggle light and dark mode">
       <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg>
@@ -33,11 +35,18 @@
     <p class="side-h">Workspace</p>
     <a href="#overview" data-view="overview"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/></svg>Overview</a>
     <a href="#how" data-view="how"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg>How it works</a>
+    <p class="side-h">Detection</p>
     <a href="#analyze" data-view="analyze"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Analyze traffic</a>
-    <a href="#history" data-view="history"><svg viewBox="0 0 24 24"><path d="M12 7v5l3 2M3.5 12a8.5 8.5 0 1 0 2.5-6M3 4v4h4"/></svg>History</a>
-    <p class="side-h">Project</p>
-    <a href="#models" data-view="models"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Models</a>
+    <a href="#history" data-view="history"><svg viewBox="0 0 24 24"><path d="M12 7v5l3 2M3.5 12a8.5 8.5 0 1 0 2.5-6M3 4v4h4"/></svg>History<span class="count" id="navCount" hidden></span></a>
+    <p class="side-h">Infrastructure</p>
+    <a href="#lb" data-view="lb"><svg viewBox="0 0 24 24"><path d="M16 3h5v5M8 3H3v5M12 22v-8.3a4 4 0 0 0-1.2-2.9L3 3M15 9l6-6"/></svg>Load balancer</a>
+    <a href="#deploy" data-view="deploy"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="9" r="3"/><path d="M6 9v6M18 12c0 3-3 3-6 3H9"/></svg>Deployments</a>
     <a href="#system" data-view="system"><svg viewBox="0 0 24 24"><path d="M3 5h18v6H3zM3 13h18v6H3zM7 8h.01M7 16h.01"/></svg>System status</a>
+    <p class="side-h">Machine learning</p>
+    <a href="#models" data-view="models"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Models</a>
+    <p class="side-h">Observability</p>
+    <a href="#monitor" data-view="monitor"><svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Monitoring</a>
+    <a href="#settings" data-view="settings"><svg viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>Settings</a>
     <div class="side-foot">
       <p>Mode</p>
       <strong id="modeName">—</strong>
@@ -115,7 +124,15 @@
     <section class="view" id="v-analyze">
       <div class="head"><div><h1>Analyze traffic</h1><p class="lead">Send connection records to the model and inspect every prediction.</p></div></div>
       <div class="seg" id="inputSeg">
-        <button class="on" data-t="file">Upload file</button><button data-t="single">Single connection</button>
+        <button class="on" data-t="file">Upload file</button><button data-t="single">Single connection</button><button data-t="json">JSON</button>
+      </div>
+
+      <div class="card" id="pJson" hidden>
+        <div class="card-h"><h3>JSON records</h3><span class="muted small">A list of objects, one per connection, with the 41 schema columns</span></div>
+        <textarea class="code-in" id="jsonIn" spellcheck="false" placeholder='[{"duration": 0, "protocol_type": "tcp", "service": "http", "flag": "SF", ...}]'></textarea>
+        <div class="form-foot"><div class="row"><button class="btn" type="button" id="tmplBtn">Insert a template with all 41 columns</button><button class="btn" type="button" id="tmplEx">Insert 5 example records</button></div>
+          <button class="btn primary" type="button" id="runJson">Run detection</button></div>
+        <p class="err" id="jsonErr" hidden></p>
       </div>
 
       <div class="card" id="pFile">
@@ -143,12 +160,17 @@
     <section class="view" id="v-history">
       <div class="head"><div><h1>History</h1><p class="lead">Runs from this browser. Nothing leaves your device except the request to the API.</p></div>
         <button class="btn" id="clearHist">Clear history</button></div>
+      <div class="card" id="histChartCard" hidden><div class="card-h"><h3>Attack rate per run</h3><span class="muted small" id="histChartSub"></span></div>
+        <div class="runbars" id="histChart"></div>
+        <div class="lb-legend"><span><i style="background:var(--c-dos)"></i>Attacks</span><span><i style="background:var(--line)"></i>Normal</span></div></div>
       <div class="card flush"><div id="histTable"></div></div>
     </section>
 
     <!-- ================= MODELS ================= -->
     <section class="view" id="v-models">
-      <div class="head"><div><h1>Models</h1><p class="lead">Seven models trained and tested on identical data. Test set: KDDTest+ (22,544 records, 17 unseen attack types).</p></div></div>
+      <div class="head"><div><h1>Models</h1><p class="lead">Seven models trained and tested on identical data. Test set: KDDTest+ (22,544 records, 17 unseen attack types).</p></div>
+        <label class="btn">Add result files<input type="file" id="resIn" accept=".json" multiple hidden></label></div>
+      <div id="modelCompare"></div>
       <div class="card flush"><div id="modelTable"></div></div>
       <div class="card"><div class="card-h"><h3>Plots</h3>
         <div class="seg small" id="plotSeg"></div></div>
@@ -172,10 +194,81 @@
           <tr><td><span class="m get">GET</span></td><td class="mono">/api/schema</td><td>The 41 input columns in order</td></tr>
         </tbody></table></div></div>
     </section>
+    <!-- ================= LOAD BALANCER (from the team console in frontend/) ================= -->
+    <section class="view" id="v-lb">
+      <div class="head"><div><h1>Load balancer</h1><p class="lead">Nginx sends each incoming request to the next API container in turn. Fire a burst of requests and watch them spread across the containers.</p></div></div>
+      <div class="lb-grid">
+        <div class="card">
+          <div class="card-h"><h3>Traffic test</h3></div>
+          <label class="fieldx"><span>Requests: <b id="nVal">40</b></span><input type="range" id="nReq" min="10" max="300" step="10" value="40"></label>
+          <div class="fieldx"><span>Mode</span><div class="seg small" id="lbMode"><button class="on" data-m="seq">Step by step</button><button data-m="par">All at once</button></div>
+            <small class="muted">Step by step shows the round-robin order clearly. All at once measures throughput.</small></div>
+          <button class="btn primary wide" id="lbBtn">Send requests</button>
+          <p class="err" id="lbErr" hidden></p>
+          <div class="note">Add a container, then restart Nginx so it sees it:<br><code>docker compose up -d --scale api=3</code><br><code>docker compose restart nginx</code></div>
+        </div>
+        <div>
+          <div class="card lbviz" id="lbviz"><svg class="wires" id="wires"></svg>
+            <div class="lb-node" id="lbNode"><span class="ring"></span><b>Nginx</b><small>round-robin</small></div>
+            <div class="lb-reps" id="lbReps"><p class="muted small">Containers appear here as they answer.</p></div>
+          </div>
+          <div class="kpis three" id="lbStats">
+            <div class="kpi"><p>Containers</p><b>—</b><span>answered this test</span></div>
+            <div class="kpi"><p>Successful</p><b>—</b><span>requests</span></div>
+            <div class="kpi"><p>Throughput</p><b>—</b><span>requests per second</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= DEPLOYMENTS ================= -->
+    <section class="view" id="v-deploy">
+      <div class="head"><div><h1>Deployments</h1><p class="lead">GitHub Actions runs for <code id="repoName"></code>. Each push to main runs the tests, builds the Docker image and deploys it to the cloud VM.</p></div>
+        <div class="row"><button class="btn" id="ghRefresh">Refresh</button><a class="btn primary" id="ghOpen" target="_blank" rel="noopener">Open in GitHub</a></div></div>
+      <div class="card"><div class="card-h"><h3>Pipeline</h3><span class="muted small" id="pipeSub">Waiting for run data</span></div><div class="pipe" id="pipe"></div></div>
+      <div class="card flush"><div class="card-h" style="padding:22px 24px 0"><h3>Recent runs</h3><span class="muted small" id="ghMeta"></span></div><div id="ghRuns"></div></div>
+    </section>
+
+    <!-- ================= MONITORING ================= -->
+    <section class="view" id="v-monitor">
+      <div class="head"><div><h1>Monitoring</h1><p class="lead">Live response times measured from this browser, plus the Prometheus and Grafana stack that collects metrics from every container.</p></div>
+        <div class="row"><a class="btn" id="promLink" target="_blank" rel="noopener">Prometheus</a><a class="btn primary" id="grafLink" target="_blank" rel="noopener">Open Grafana</a></div></div>
+      <div class="kpis" id="monK"></div>
+      <div class="card"><div class="card-h"><h3>Response time</h3><span class="muted small" id="monSub"></span></div><div id="monChart"></div></div>
+      <div class="grid2">
+        <div class="card flush"><div class="card-h" style="padding:22px 24px 0"><h3>Metrics stack</h3></div>
+          <div class="status-list" id="stackList"></div>
+          <p class="note" style="margin:0 24px 22px">Start it with <code>docker compose --profile monitoring up -d</code>. The API exposes request counts, predictions per label, attacks detected and inference time at <code>/metrics</code>.</p></div>
+        <div class="card"><div class="card-h"><h3>Checks by container</h3></div><div id="monReps"></div></div>
+      </div>
+    </section>
+
+    <!-- ================= SETTINGS ================= -->
+    <section class="view" id="v-settings">
+      <div class="head"><div><h1>Settings</h1><p class="lead">Connection and appearance settings for this console. They are saved in this browser only.</p></div></div>
+      <div class="card narrow"><div class="card-h"><h3>Appearance</h3></div>
+        <div class="seg" id="themeSeg"><button data-t="light">Light</button><button data-t="dark">Dark</button></div></div>
+      <div class="card narrow"><div class="card-h"><h3>Connections</h3></div>
+        <form id="cfgForm" class="cfg">
+          <label class="fieldx"><span>API base URL</span><input type="text" name="api"><small class="muted">Default <code>/api</code> works when the console is served by Nginx next to the API.</small></label>
+          <label class="fieldx"><span>Results folder URL</span><input type="text" name="results" placeholder="optional, for example /results/"><small class="muted">Where <code>results_*.json</code> and <code>plots/</code> live. Leave empty to use the bundled files.</small></label>
+          <label class="fieldx"><span>GitHub repository</span><input type="text" name="repo"><small class="muted">owner/repo, used on the Deployments page.</small></label>
+          <div class="two"><label class="fieldx"><span>Grafana URL</span><input type="url" name="grafana"></label><label class="fieldx"><span>Prometheus URL</span><input type="url" name="prometheus"></label></div>
+          <div class="row"><button class="btn primary" type="submit">Save changes</button><button class="btn" type="button" id="cfgReset">Reset to defaults</button></div>
+        </form></div>
+      <p class="muted small credit">The load balancer, deployments, monitoring and settings pages, the record drawer, JSON input and the command palette are adapted from the team console in <code>frontend/</code> (Layer 3).</p>
+    </section>
   </main>
 </div>
 
+<!-- record drawer, command palette and image viewer (from the team console) -->
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Record details"></aside>
+<div class="palette-wrap" id="palette"><div class="pal-scrim"></div><div class="palette" role="dialog" aria-label="Command palette"><input type="text" id="palIn" placeholder="Type a page or action" autocomplete="off"><ul id="palList"></ul></div></div>
+<div class="lightbox" id="lightbox"><img id="lbImg" alt=""></div>
+
 <div class="toast" id="toast" role="status"></div>
 <script src="app.js"></script>
+<script src="team-console.js"></script>
 </body>
 </html>

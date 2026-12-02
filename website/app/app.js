@@ -2,12 +2,19 @@
    When the API is unreachable it falls back to a transparent rule-based heuristic,
    clearly labelled in the UI, so the console can still be demonstrated. */
 (function () {
-  const API = "/api";
+  // Connection settings (editable on the Settings page, saved in this browser)
+  const DEFAULTS = { api: "/api", results: "", repo: "ssdhoka06/cloud-ids", grafana: "http://localhost:3000", prometheus: "http://localhost:9090" };
+  let cfg = { ...DEFAULTS }; try { cfg = { ...DEFAULTS, ...JSON.parse(localStorage.getItem("cids-cfg") || "{}") }; } catch (_) {}
+  let API = cfg.api.replace(/\/$/, "");
   const ASSETS = "../assets/";
-  const RESULT_BASES = ["../../results/", "/results/"];
+  let RESULT_BASES = [...(cfg.results ? [cfg.results.replace(/\/?$/, "/")] : []), "../../results/", "/results/"];
   const CLASSES = ["normal", "dos", "probe", "r2l", "u2r"];
-  const COLOR = { normal: "var(--c-normal)", dos: "var(--c-dos)", probe: "var(--c-probe)", r2l: "var(--c-r2l)", u2r: "var(--c-u2r)" };
-  const NAMES = { normal: "Normal", dos: "Denial of service", probe: "Probe / scan", r2l: "Remote to local", u2r: "User to root" };
+  // Unknown labels (for example "attack" from the API's placeholder model) get a fallback colour and name
+  const COLOR = new Proxy({ normal: "var(--c-normal)", dos: "var(--c-dos)", probe: "var(--c-probe)", r2l: "var(--c-r2l)", u2r: "var(--c-u2r)" },
+    { get: (o, k) => (k in o ? o[k] : "var(--c-dos)") });
+  const NAMES = new Proxy({ normal: "Normal", dos: "Denial of service", probe: "Probe / scan", r2l: "Remote to local", u2r: "User to root" },
+    { get: (o, k) => (k in o ? o[k] : typeof k === "string" ? k.charAt(0).toUpperCase() + k.slice(1) : k) });
+  const labelsIn = (counts) => [...CLASSES, ...Object.keys(counts).filter((k) => !CLASSES.includes(k))];
   const HIST_KEY = "cids-history", MAX_RUNS = 30, MAX_ROWS_STORED = 2000;
 
   const $ = (s, r = document) => r.querySelector(s);
@@ -18,7 +25,7 @@
   const when = (t) => new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
   const toast = (msg) => { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 2200); };
 
-  let schema = null, demoRows = [], apiLive = false, apiInfo = {}, lastLatency = null, lbHits = [];
+  let schema = null, demoRows = [], apiLive = false, apiInfo = {}, lastLatency = null, lbHits = [], lastInput = null;
   let history = []; try { history = JSON.parse(localStorage.getItem(HIST_KEY) || "[]"); } catch (_) { history = []; }
   const saveHistory = () => { try { localStorage.setItem(HIST_KEY, JSON.stringify(history.slice(0, MAX_RUNS))); } catch (_) { toast("History is full, oldest runs were dropped"); history = history.slice(0, 10); localStorage.setItem(HIST_KEY, JSON.stringify(history)); } };
 
@@ -30,7 +37,7 @@
   });
 
   /* ---------------- router ---------------- */
-  const VIEWS = ["overview", "how", "analyze", "history", "models", "system"];
+  const VIEWS = ["overview", "how", "analyze", "history", "lb", "deploy", "system", "models", "monitor", "settings"];
   function route() {
     let v = location.hash.replace("#", "").split("/")[0]; if (!VIEWS.includes(v)) v = "overview";
     $$(".view").forEach((s) => s.classList.toggle("on", s.id === "v-" + v));
@@ -40,21 +47,28 @@
     if (v === "models") renderModels();
     if (v === "system" && !route.sysDone) { route.sysDone = true; runChecks(); }
     const id = location.hash.split("/")[1]; if (v === "history" && id) openRun(id);
+    if (window.CIDS_EXT) window.CIDS_EXT.onView(v);
     window.scrollTo({ top: 0 });
   }
   addEventListener("hashchange", route);
 
   /* ---------------- API ---------------- */
   async function timed(url, opts) { const t = performance.now(); const r = await fetch(url, { cache: "no-store", ...opts }); return { r, ms: performance.now() - t }; }
+  const latency = [], polled = {}; // response times and answering containers, for Monitoring
   async function checkApi() {
+    const was = checkApi.done ? apiLive : null;
     try {
       const { r, ms } = await timed(`${API}/health`); if (!r.ok) throw 0;
       apiInfo = await r.json(); apiLive = true; lastLatency = ms;
+      latency.push({ t: Date.now(), ms }); if (latency.length > 120) latency.shift();
+      if (apiInfo.instance) polled[apiInfo.instance] = (polled[apiInfo.instance] || 0) + 1;
     } catch (_) { apiLive = false; }
+    checkApi.done = true;
+    if (was !== null && was !== apiLive) toast(apiLive ? "API is back online. Predictions use the model again." : "API unreachable. Switched to the offline heuristic.");
     const pill = $("#apiPill");
     pill.className = "api " + (apiLive ? "live" : "off");
     $("span", pill).textContent = apiLive ? `API online · ${apiInfo.model || "model"}` : "API offline · heuristic mode";
-    $("#modeName").textContent = apiLive ? "Live model" : "Offline heuristic";
+    $("#modeName").textContent = apiLive ? "Live API" : "Offline heuristic";
     $("#modeNote").textContent = apiLive ? `Served by ${apiInfo.instance || "API"}` : "Start the Docker stack to use the trained model.";
   }
 
@@ -112,19 +126,21 @@
     const run = { id: Date.now().toString(36), name, kind, time: Date.now(), mode, instance, ms: Math.round(ms), n: records.length,
       attacks: records.length - counts.normal, counts, acc: hasTruth ? correct / records.length : null, rows, err };
     history.unshift(run); saveHistory();
+    lastInput = { id: run.id, records: records.slice(0, MAX_ROWS_STORED) }; // kept in memory only, for the record drawer
+    if (window.CIDS_EXT) window.CIDS_EXT.onRun(run);
     renderRun(run, area); location.hash !== "#analyze" && (location.hash = "analyze");
   }
 
   /* ---------------- render a run ---------------- */
   function donut(counts, total, label) {
     const R = 66, C = 2 * Math.PI * R; let off = 0;
-    const segs = CLASSES.filter((c) => counts[c]).map((c) => {
+    const segs = labelsIn(counts).filter((c) => counts[c]).map((c) => {
       const len = (counts[c] / total) * C, s = `<circle r="${R}" cx="84" cy="84" stroke="${COLOR[c]}" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" transform="rotate(-90 84 84)"/>`;
       off += len; return s;
     }).join("");
     return `<svg class="donut" viewBox="0 0 168 168"><circle r="${R}" cx="84" cy="84" stroke="var(--line2)"/>${segs}
       <text x="84" y="80" text-anchor="middle" font-size="26" font-weight="700">${label}</text><text x="84" y="102" text-anchor="middle" font-size="11.5" fill="var(--fg2)" style="fill:var(--fg2)">attack rate</text></svg>
-      <div class="legend">${CLASSES.map((c) => `<div><i style="background:${COLOR[c]}"></i><span>${NAMES[c]}</span><b>${fmtN(counts[c] || 0)}</b></div>`).join("")}</div>`;
+      <div class="legend">${labelsIn(counts).map((c) => `<div><i style="background:${COLOR[c]}"></i><span>${NAMES[c]}</span><b>${fmtN(counts[c] || 0)}</b></div>`).join("")}</div>`;
   }
   function renderRun(run, area) {
     const rate = run.n ? run.attacks / run.n : 0;
@@ -154,13 +170,18 @@
       let rows = run.rows.filter((r) => (filter === "all" || (filter === "attack" && r.label !== "normal") || (filter === "wrong" && r.truth && r.truth !== r.label))
         && (!q || `${r.service} ${r.proto}`.toLowerCase().includes(q)));
       rows.sort((a, b) => (a[sortK] > b[sortK] ? 1 : a[sortK] < b[sortK] ? -1 : 0) * dir);
-      $("#rt tbody", area).innerHTML = rows.length ? rows.map((r) => `<tr><td class="muted">${r.i + 1}</td><td><span class="lbl" style="--c:${COLOR[r.label]}">${esc(r.label)}</span></td>
+      $("#rt tbody", area).innerHTML = rows.length ? rows.map((r) => `<tr class="click" data-i="${r.i}" title="Show details"><td class="muted">${r.i + 1}</td><td><span class="lbl" style="--c:${COLOR[r.label]}">${esc(r.label)}</span></td>
         <td><span class="cbar"><i style="width:${(r.conf * 100).toFixed(0)}%"></i></span>${pct(r.conf)}</td>
         ${run.acc != null ? `<td class="${r.truth === r.label ? "ok" : "bad"}">${esc(r.truth)}${r.truth === r.label ? " ✓" : " ✕"}</td>` : ""}
         <td>${esc(r.proto)}</td><td>${esc(r.service)}</td><td>${fmtN(r.bytes)}</td></tr>`).join("")
         : `<tr><td colspan="7"><div class="empty"><b>No matching records</b>Try another filter.</div></td></tr>`;
       $$("#rt th", area).forEach((th) => { th.classList.remove("asc", "desc"); if (th.dataset.sort === sortK) th.classList.add(dir === 1 ? "asc" : "desc"); });
     };
+    $("#rt tbody", area).addEventListener("click", (e) => {
+      const tr = e.target.closest("tr[data-i]"); if (!tr || !window.CIDS_EXT) return;
+      const i = +tr.dataset.i, inp = lastInput && lastInput.id === run.id ? lastInput.records[i] : null;
+      window.CIDS_EXT.openRecord(run.rows.find((r) => r.i === i), inp);
+    });
     $("#q", area).addEventListener("input", (e) => { q = e.target.value.toLowerCase(); draw(); });
     $$(".toolbar .chip", area).forEach((c) => c.addEventListener("click", () => { $$(".toolbar .chip", area).forEach((x) => x.classList.toggle("on", x === c)); filter = c.dataset.f; draw(); }));
     $$("#rt th", area).forEach((th) => th.addEventListener("click", () => { const k = th.dataset.sort; dir = sortK === k ? -dir : 1; sortK = k; draw(); }));
@@ -180,7 +201,7 @@
   /* ---------------- analyze: inputs ---------------- */
   $$("#inputSeg button").forEach((b) => b.addEventListener("click", () => {
     $$("#inputSeg button").forEach((x) => x.classList.toggle("on", x === b));
-    $("#pFile").hidden = b.dataset.t !== "file"; $("#pSingle").hidden = b.dataset.t !== "single";
+    $("#pFile").hidden = b.dataset.t !== "file"; $("#pSingle").hidden = b.dataset.t !== "single"; $("#pJson").hidden = b.dataset.t !== "json";
   }));
   async function runFile(file) {
     try { const { rows } = parseCSV(await file.text()); analyze(rows, file.name, "file", file); }
@@ -233,7 +254,8 @@
     $("#kAcc").textContent = accN ? pct(scored.reduce((a, r) => a + r.acc * r.n, 0) / accN) : "—";
     $("#kLat").textContent = lastLatency != null ? Math.round(lastLatency) + " ms" : "—";
     $("#kInst").textContent = apiLive ? `health check · ${apiInfo.instance || ""}` : "API offline";
-    const counts = Object.fromEntries(CLASSES.map((c) => [c, history.reduce((a, r) => a + (r.counts[c] || 0), 0)]));
+    const allLabels = [...new Set(history.flatMap((r) => Object.keys(r.counts)))];
+    const counts = Object.fromEntries([...new Set([...CLASSES, ...allLabels])].map((c) => [c, history.reduce((a, r) => a + (r.counts[c] || 0), 0)]));
     $("#ovDonut").innerHTML = n ? donut(counts, n, pct(atk / n, 0)) : `<div class="empty" style="width:100%"><b>No runs yet</b><a class="lnk" href="#analyze">Analyse some traffic</a> to see the class mix.</div>`;
     $("#ovRecent").innerHTML = runsTable(history.slice(0, 5));
     $("#ovServe").textContent = apiLive ? `FastAPI · ${apiInfo.model || ""} · ${apiInfo.features || 41} features` : "FastAPI behind Nginx (offline)";
@@ -249,7 +271,7 @@
   const bindRunRows = (root) => $$("[data-run]", root).forEach((tr) => tr.addEventListener("click", () => (location.hash = "history/" + tr.dataset.run)));
 
   /* ---------------- history ---------------- */
-  function renderHistory() { $("#histTable").innerHTML = runsTable(history); bindRunRows($("#histTable")); }
+  function renderHistory() { $("#histTable").innerHTML = runsTable(history); bindRunRows($("#histTable")); if (window.CIDS_EXT) window.CIDS_EXT.onHistory(history); }
   function openRun(id) {
     const run = history.find((r) => r.id === id); if (!run) return;
     location.replace("#analyze"); setTimeout(() => renderRun(run, $("#resultArea")), 0);
@@ -273,8 +295,10 @@
     })).then(Object.fromEntries);
     return modelData;
   }
+  const uploaded = {}; // result files added by the user on the Models page
   async function renderModels() {
-    const d = await loadModels();
+    const d = { ...(await loadModels()), ...uploaded };
+    Object.keys(uploaded).forEach((k) => { if (!MODELS.some((m) => m[0] === k)) MODELS.push([k, uploaded[k]._name || k, "Uploaded", "from a results file"]); });
     const best = Math.max(...Object.values(d).filter(Boolean).map((m) => m.accuracy));
     const c = (v) => (v == null ? "—" : pct(v));
     $("#modelTable").innerHTML = `<div class="tbl-wrap" style="max-height:none"><table class="tbl"><thead><tr><th>Model</th><th>Type</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th><th>ROC-AUC</th><th>Train time</th></tr></thead><tbody>
@@ -289,6 +313,7 @@
     };
     $$("#plotSeg button").forEach((b) => b.addEventListener("click", () => { $$("#plotSeg button").forEach((x) => x.classList.toggle("on", x === b)); show(b.dataset.p); }));
     show("all");
+    if (window.CIDS_EXT) window.CIDS_EXT.onModels(d, MODELS);
   }
 
   /* ---------------- system ---------------- */
@@ -315,9 +340,25 @@
   }
   $("#ping").addEventListener("click", runChecks);
 
+  /* ---------------- bridge for team-console.js ---------------- */
+  window.CIDS = {
+    get cfg() { return cfg; }, DEFAULTS,
+    setCfg(next) {
+      cfg = { ...DEFAULTS, ...next }; localStorage.setItem("cids-cfg", JSON.stringify(cfg));
+      API = cfg.api.replace(/\/$/, ""); RESULT_BASES = [...(cfg.results ? [cfg.results.replace(/\/?$/, "/")] : []), "../../results/", "/results/"];
+      modelData = null; checkApi();
+    },
+    get API() { return API; }, get apiLive() { return apiLive; }, get apiInfo() { return apiInfo; },
+    latency, polled, get history() { return history; }, get schema() { return schema; },
+    toast, esc, pct, fmtN, CLASSES, COLOR, NAMES, checkApi, timed,
+    analyze: (records, name) => analyze(records, name, "json", null),
+    addResult(key, data) { uploaded[key] = data; renderModels(); },
+  };
+
   /* ---------------- boot ---------------- */
   (async () => {
     await checkApi();
+    setInterval(() => { if (!document.hidden) checkApi(); }, 5000); // live status, like the team console
     try { schema = await (await fetch(ASSETS + "feature_schema.json")).json(); } catch (_) { schema = null; }
     try { demoRows = parseCSV(await (await fetch(ASSETS + "demo_traffic.csv")).text()).rows; } catch (_) { demoRows = []; }
     if (schema) buildForm(); else $("#form").innerHTML = `<p class="muted">Serve the site over http (python -m http.server) to load the input schema.</p>`;
