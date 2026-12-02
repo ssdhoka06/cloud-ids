@@ -1,0 +1,7 @@
+# Production override used by the GitHub Actions deploy job on the Oracle Cloud VM.
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --no-build
+# API_IMAGE (set in the VM's .env by the pipeline) is the image built and pushed by CI.
+services:
+  api:
+    image: ${API_IMAGE:?API_IMAGE must be set}
+    pull_policy: always

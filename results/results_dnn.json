@@ -1,0 +1,10 @@
+{
+  "model": "dnn",
+  "accuracy": 0.7814,
+  "precision": 0.8077,
+  "recall": 0.7814,
+  "f1_score": 0.7631,
+  "roc_auc": 0.916,
+  "train_seconds": 81.0,
+  "test_samples": 22544
+}

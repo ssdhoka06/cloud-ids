@@ -1,0 +1,11 @@
+{
+  "model": "svm",
+  "accuracy": 0.7597,
+  "precision": 0.7304,
+  "recall": 0.7597,
+  "f1_score": 0.7256,
+  "roc_auc": 0.9286,
+  "train_seconds": 20.7,
+  "test_samples": 22544,
+  "train_samples": 30000
+}
