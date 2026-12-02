@@ -1,0 +1,9 @@
+# Grafana loads every dashboard JSON file in /etc/grafana/dashboards on start.
+apiVersion: 1
+providers:
+  - name: cloud-ids
+    folder: Cloud IDS
+    type: file
+    disableDeletion: true
+    options:
+      path: /etc/grafana/dashboards

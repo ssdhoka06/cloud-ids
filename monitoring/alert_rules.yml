@@ -1,0 +1,38 @@
+# Alert rules for the cloud IDS. Owner: Person 2.
+# Shown on the Prometheus Alerts page: http://localhost:9090/alerts
+groups:
+  - name: cloud-ids
+    rules:
+      - alert: ApiReplicaDown
+        expr: up{job="ids-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "API replica {{ $labels.instance }} is down"
+          description: "Prometheus could not scrape this replica for 1 minute. Docker should restart it."
+
+      - alert: HighAttackRate
+        expr: sum(rate(ids_attacks_detected_total[5m])) > 1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "More than 1 attack per second detected"
+          description: "The model has classified over 1 record per second as an attack for 2 minutes."
+
+      - alert: SlowInference
+        expr: histogram_quantile(0.95, sum by (le) (rate(ids_inference_seconds_bucket[5m]))) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "95th percentile inference time is above 1 second"
+
+      - alert: HighErrorRate
+        expr: sum(rate(http_requests_total{job="ids-api", status="5xx"}[5m])) / sum(rate(http_requests_total{job="ids-api"}[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "More than 5% of API requests are failing"
