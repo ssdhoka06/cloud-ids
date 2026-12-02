@@ -321,7 +321,7 @@ dialog .links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
 /* small technical labels in the hero corners */
 .hero .tech { position: absolute; z-index: 1; font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em; color: rgba(91,33,182,.55); opacity: 0; transition: opacity .6s; pointer-events: none; }
 [data-theme="light"] .hero .tech { opacity: 1; }
-.hero .tech.tl { top: 250px; left: 24px; } .hero .tech.tr { top: 76px; right: 26px; text-align: right; }
+.hero .tech.tl { top: 316px; left: 24px; } .hero .tech.tr { top: 76px; right: 26px; text-align: right; }
 .hero .tech.bl { bottom: 22px; left: 24px; } .hero .tech.br { bottom: 22px; right: 26px; text-align: right; }
 @media (max-width: 720px) { .hero .tech { display: none; } }
 
@@ -345,3 +345,13 @@ dialog .links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
 [data-theme="light"] .flow li span { background: rgba(255,255,255,.7); }
 [data-theme="light"] .flow li:nth-child(3) span { background: var(--pp); color: #fff; border-color: transparent; }
 [data-theme="light"] ::selection { background: #d946ef; color: #fff; }
+
+/* links into the console */
+.nav-app { margin-top: 8px; padding-top: 10px !important; border-top: 1px solid var(--line); opacity: 1 !important; font-weight: 600 !important; }
+.nav-app span { font-size: 11px; opacity: .6; }
+[data-theme="light"] .nav-app { color: #a21caf !important; } [data-theme="dark"] .nav-app { color: var(--green) !important; }
+.hero-cta { display: flex; gap: 12px; justify-content: center; margin-top: 30px; opacity: 0; animation: hlIn 1.2s 1s var(--ease) forwards; flex-wrap: wrap; }
+.btn.big { height: 44px; padding: 0 22px; border-radius: 12px; font-size: 15px; }
+.hero .btn.ghost { box-shadow: inset 0 0 0 1px rgba(255,255,255,.6); color: #fff; } .hero .btn.ghost:hover { background: #fff; color: #000; }
+[data-theme="light"] .hero .btn.ghost { box-shadow: inset 0 0 0 1px #1d1d1f; color: #1d1d1f; } [data-theme="light"] .hero .btn.ghost:hover { background: #1d1d1f; color: #fff; }
+@media (max-width: 720px) { .nav-app { margin: 0; padding-top: 3px !important; border-top: 0; } }

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Console · Cloud IDS</title>
+<script>
+  (function () {
+    var q = new URLSearchParams(location.search).get("theme");
+    document.documentElement.setAttribute("data-theme", q || localStorage.getItem("theme") || "light");
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="../index.html" title="Back to the website"><span class="mark"></span>Cloud IDS <span class="sep">/</span> <span class="sub">Console</span></a>
+  <div class="top-r">
+    <span class="api" id="apiPill"><i></i><span>Checking API…</span></span>
+    <button class="icon" id="themeBtn" aria-label="Toggle light and dark mode">
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1z"/></svg>
+    </button>
+    <a class="btn small ghost" href="../index.html">Back to site</a>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="side" aria-label="Console sections">
+    <p class="side-h">Workspace</p>
+    <a href="#overview" data-view="overview"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/></svg>Overview</a>
+    <a href="#analyze" data-view="analyze"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Analyze traffic</a>
+    <a href="#history" data-view="history"><svg viewBox="0 0 24 24"><path d="M12 7v5l3 2M3.5 12a8.5 8.5 0 1 0 2.5-6M3 4v4h4"/></svg>History</a>
+    <p class="side-h">Project</p>
+    <a href="#models" data-view="models"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Models</a>
+    <a href="#system" data-view="system"><svg viewBox="0 0 24 24"><path d="M3 5h18v6H3zM3 13h18v6H3zM7 8h.01M7 16h.01"/></svg>System status</a>
+    <div class="side-foot">
+      <p>Mode</p>
+      <strong id="modeName">—</strong>
+      <span id="modeNote"></span>
+    </div>
+  </nav>
+
+  <main class="main" id="main">
+    <!-- ================= OVERVIEW ================= -->
+    <section class="view" id="v-overview">
+      <div class="head"><div><h1>Overview</h1><p class="lead">A summary of this session and the deployed service.</p></div>
+        <a class="btn primary" href="#analyze">New analysis</a></div>
+      <div class="kpis">
+        <div class="kpi"><p>Records analysed</p><b id="kRecords">0</b><span id="kRuns">0 runs</span></div>
+        <div class="kpi"><p>Attacks flagged</p><b id="kAttacks">0</b><span id="kRate">—</span></div>
+        <div class="kpi"><p>Accuracy vs labels</p><b id="kAcc">—</b><span>when the file has a label column</span></div>
+        <div class="kpi"><p>API latency</p><b id="kLat">—</b><span id="kInst">—</span></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><div class="card-h"><h3>Class mix across all runs</h3></div><div class="donut-wrap" id="ovDonut"></div></div>
+        <div class="card"><div class="card-h"><h3>Recent runs</h3><a class="lnk" href="#history">View all</a></div><div id="ovRecent"></div></div>
+      </div>
+      <div class="card"><div class="card-h"><h3>Deployed model</h3></div>
+        <div class="model-row">
+          <div><p class="k">Name</p><p class="v">CNN-LSTM hybrid</p></div>
+          <div><p class="k">Input</p><p class="v">41 raw features → 122 encoded</p></div>
+          <div><p class="k">Classes</p><p class="v">normal · dos · probe · r2l · u2r</p></div>
+          <div><p class="k">Serving</p><p class="v" id="ovServe">FastAPI behind Nginx</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= ANALYZE ================= -->
+    <section class="view" id="v-analyze">
+      <div class="head"><div><h1>Analyze traffic</h1><p class="lead">Send connection records to the model and inspect every prediction.</p></div></div>
+      <div class="seg" id="inputSeg">
+        <button class="on" data-t="file">Upload file</button><button data-t="single">Single connection</button>
+      </div>
+
+      <div class="card" id="pFile">
+        <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload a CSV file">
+          <svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+          <p class="t">Drop a CSV file here</p>
+          <p class="s">41 NSL-KDD columns in schema order · up to 10,000 rows · an optional <code>label</code> column enables scoring</p>
+          <div class="row"><button class="btn primary" id="pick">Choose file</button><button class="btn" id="sample">Use sample (40 records)</button></div>
+          <input type="file" id="file" accept=".csv" hidden>
+        </div>
+      </div>
+
+      <div class="card" id="pSingle" hidden>
+        <div class="card-h"><h3>Connection details</h3>
+          <div class="row"><span class="muted small">Load example:</span>
+            <button class="chip" data-ex="normal">Normal</button><button class="chip" data-ex="dos">DoS</button><button class="chip" data-ex="probe">Probe</button><button class="chip" data-ex="r2l">R2L</button><button class="chip" data-ex="u2r">U2R</button></div></div>
+        <form id="form" class="form"></form>
+        <div class="form-foot"><button class="btn" type="button" id="showAll">Show all 41 fields</button><button class="btn primary" type="button" id="runSingle">Analyze connection</button></div>
+      </div>
+
+      <div id="resultArea"></div>
+    </section>
+
+    <!-- ================= HISTORY ================= -->
+    <section class="view" id="v-history">
+      <div class="head"><div><h1>History</h1><p class="lead">Runs from this browser. Nothing leaves your device except the request to the API.</p></div>
+        <button class="btn" id="clearHist">Clear history</button></div>
+      <div class="card flush"><div id="histTable"></div></div>
+    </section>
+
+    <!-- ================= MODELS ================= -->
+    <section class="view" id="v-models">
+      <div class="head"><div><h1>Models</h1><p class="lead">Seven models trained and tested on identical data. Test set: KDDTest+ (22,544 records, 17 unseen attack types).</p></div></div>
+      <div class="card flush"><div id="modelTable"></div></div>
+      <div class="card"><div class="card-h"><h3>Plots</h3>
+        <div class="seg small" id="plotSeg"></div></div>
+        <div class="plots" id="plots"></div>
+      </div>
+    </section>
+
+    <!-- ================= SYSTEM ================= -->
+    <section class="view" id="v-system">
+      <div class="head"><div><h1>System status</h1><p class="lead">Live checks against the API through the Nginx load balancer.</p></div>
+        <button class="btn primary" id="ping">Run checks</button></div>
+      <div class="status-list card flush" id="statusList"></div>
+      <div class="card"><div class="card-h"><h3>Load balancing</h3><span class="muted small">Which container answered each of the last health checks</span></div>
+        <div id="lbChart" class="lb"></div><div class="lb-legend" id="lbLegend"></div></div>
+      <div class="card"><div class="card-h"><h3>Endpoints</h3></div>
+        <table class="tbl"><thead><tr><th>Method</th><th>Path</th><th>Purpose</th></tr></thead><tbody>
+          <tr><td><span class="m post">POST</span></td><td class="mono">/api/predict</td><td>CSV upload, returns a label and confidence per record</td></tr>
+          <tr><td><span class="m post">POST</span></td><td class="mono">/api/predict/json</td><td>JSON list of records</td></tr>
+          <tr><td><span class="m get">GET</span></td><td class="mono">/api/health</td><td>Health check and the container that answered</td></tr>
+          <tr><td><span class="m get">GET</span></td><td class="mono">/api/status</td><td>Model mode, feature count, S3 logging, limits</td></tr>
+          <tr><td><span class="m get">GET</span></td><td class="mono">/api/schema</td><td>The 41 input columns in order</td></tr>
+        </tbody></table></div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>
