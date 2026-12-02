@@ -30,7 +30,7 @@
   });
 
   /* ---------------- router ---------------- */
-  const VIEWS = ["overview", "analyze", "history", "models", "system"];
+  const VIEWS = ["overview", "how", "analyze", "history", "models", "system"];
   function route() {
     let v = location.hash.replace("#", "").split("/")[0]; if (!VIEWS.includes(v)) v = "overview";
     $$(".view").forEach((s) => s.classList.toggle("on", s.id === "v-" + v));

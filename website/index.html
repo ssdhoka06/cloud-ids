@@ -25,12 +25,13 @@
 <nav class="nav glass" id="nav" aria-label="Main">
   <a href="#home" class="on"><i></i>Home</a>
   <a href="#works"><i></i>Works</a>
-  <a href="#results"><i></i>Results</a>
   <a href="#demo"><i></i>Live demo</a>
+  <a href="#results"><i></i>Results</a>
   <a href="#about"><i></i>About us</a>
   <a href="#contact"><i></i>Contact</a>
-  <a href="app/" class="nav-app">Open console <span>↗</span></a>
 </nav>
+
+<a class="console-btn glass" href="app/" title="Open the Cloud IDS console"><i></i>Console</a>
 
 <button class="theme glass" id="themeBtn" aria-label="Toggle light and dark mode">
   <span class="sun" aria-hidden="true">☀</span><span class="moon" aria-hidden="true">☾</span>
@@ -95,6 +96,28 @@
   <div id="worksList"></div>
 </section>
 
+<!-- ================= DEMO ================= -->
+<section class="demo" id="demo">
+  <h2 class="title reveal">Send it some traffic</h2>
+  <p class="lede reveal">Upload network connections as a CSV, or run the sample. Every record gets a label and a confidence score.<br><a class="link" href="app/#analyze">Open the full console</a> for history, scoring, exports and system checks.</p>
+  <div class="console glass-card reveal">
+    <div class="console-head">
+      <span class="dots"><i></i><i></i><i></i></span>
+      <span class="mono">POST /api/predict</span>
+      <span class="status" id="apiStatus">checking…</span>
+    </div>
+    <div class="console-body">
+      <div class="drop" id="drop" tabindex="0">
+        <p class="drop-t">Drop a .csv file</p>
+        <p class="drop-s">or <button class="link" id="pick">choose one</button></p>
+        <input type="file" id="file" accept=".csv" hidden>
+        <button class="btn solid" id="sample">Run sample · 40 records</button>
+      </div>
+      <div class="out" id="out" aria-live="polite"><p class="muted">Results appear here.</p></div>
+    </div>
+  </div>
+</section>
+
 <!-- ================= RESULTS ================= -->
 <section class="results" id="results">
   <h2 class="title reveal">The numbers</h2>
@@ -116,28 +139,6 @@
       <div class="bars" id="bars"></div>
       <p class="foot" id="resultsSource"></p>
     </article>
-  </div>
-</section>
-
-<!-- ================= DEMO ================= -->
-<section class="demo" id="demo">
-  <h2 class="title reveal">Send it some traffic</h2>
-  <p class="lede reveal">Upload network connections as a CSV, or run the sample. Every record gets a label and a confidence score.<br><a class="link" href="app/#analyze">Open the full console</a> for history, scoring, exports and system checks.</p>
-  <div class="console glass-card reveal">
-    <div class="console-head">
-      <span class="dots"><i></i><i></i><i></i></span>
-      <span class="mono">POST /api/predict</span>
-      <span class="status" id="apiStatus">checking…</span>
-    </div>
-    <div class="console-body">
-      <div class="drop" id="drop" tabindex="0">
-        <p class="drop-t">Drop a .csv file</p>
-        <p class="drop-s">or <button class="link" id="pick">choose one</button></p>
-        <input type="file" id="file" accept=".csv" hidden>
-        <button class="btn solid" id="sample">Run sample · 40 records</button>
-      </div>
-      <div class="out" id="out" aria-live="polite"><p class="muted">Results appear here.</p></div>
-    </div>
   </div>
 </section>
 

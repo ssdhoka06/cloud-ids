@@ -32,6 +32,7 @@
   <nav class="side" aria-label="Console sections">
     <p class="side-h">Workspace</p>
     <a href="#overview" data-view="overview"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/></svg>Overview</a>
+    <a href="#how" data-view="how"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg>How it works</a>
     <a href="#analyze" data-view="analyze"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Analyze traffic</a>
     <a href="#history" data-view="history"><svg viewBox="0 0 24 24"><path d="M12 7v5l3 2M3.5 12a8.5 8.5 0 1 0 2.5-6M3 4v4h4"/></svg>History</a>
     <p class="side-h">Project</p>
@@ -66,6 +67,47 @@
           <div><p class="k">Classes</p><p class="v">normal · dos · probe · r2l · u2r</p></div>
           <div><p class="k">Serving</p><p class="v" id="ovServe">FastAPI behind Nginx</p></div>
         </div>
+      </div>
+    </section>
+
+    <!-- ================= HOW IT WORKS ================= -->
+    <section class="view" id="v-how">
+      <div class="head"><div><h1>How it works</h1><p class="lead">From a raw network connection to a verdict in milliseconds. Here is what happens when you press Analyze.</p></div>
+        <a class="btn primary" href="#analyze">Try it now</a></div>
+
+      <ol class="steps">
+        <li class="step"><span class="num">1</span><div><h3>You send traffic</h3><p>Upload a CSV of network connections, or describe one connection in the form. Each record has the 41 NSL-KDD features: duration, protocol, service, bytes, error rates and host statistics.</p><code>POST /api/predict</code></div></li>
+        <li class="step"><span class="num">2</span><div><h3>Nginx picks a container</h3><p>The request reaches the Nginx load balancer on the cloud VM, which forwards it to one of the API containers. Running two or three copies keeps the service fast and available.</p><code>nginx → api-1 | api-2 | api-3</code></div></li>
+        <li class="step"><span class="num">3</span><div><h3>Features are prepared</h3><p>The same preprocessor used in training turns the 41 raw columns into 122 numbers: categories become one-hot columns, heavy-tailed values are log-scaled, everything is scaled to 0–1.</p><code>41 raw → 122 encoded</code></div></li>
+        <li class="step"><span class="num">4</span><div><h3>The model decides</h3><p>The CNN-LSTM reads each record: convolution layers find local feature patterns, LSTM layers learn how they relate. It returns one of five classes and a confidence score.</p><code>normal · dos · probe · r2l · u2r</code></div></li>
+        <li class="step"><span class="num">5</span><div><h3>Everything is recorded</h3><p>Every prediction is written to AWS S3 as a log line, and Prometheus counts requests, attacks and response time for the Grafana dashboard.</p><code>S3 · Prometheus · Grafana</code></div></li>
+        <li class="step"><span class="num">6</span><div><h3>You review the result</h3><p>The console shows the verdict, the class mix and every record. If your file has a <code>label</code> column, each prediction is marked right or wrong and you get an accuracy score.</p><code>Export as CSV or JSON</code></div></li>
+      </ol>
+
+      <div class="card"><div class="card-h"><h3>Architecture</h3><span class="muted small">Deployed with Docker on an Oracle Cloud VM, redeployed by GitHub Actions on every push</span></div>
+        <div class="arch">
+          <div class="node"><b>You</b><span>Browser · console</span></div><i class="arr"></i>
+          <div class="node"><b>Nginx</b><span>Load balancer · :80</span></div><i class="arr"></i>
+          <div class="node stack"><b>FastAPI × 2</b><span>CNN-LSTM model</span></div><i class="arr"></i>
+          <div class="node col"><div class="node sm"><b>AWS S3</b><span>Prediction logs</span></div><div class="node sm"><b>Prometheus</b><span>Metrics → Grafana</span></div></div>
+        </div>
+      </div>
+
+      <div class="card flush"><div class="card-h" style="padding:22px 24px 0"><h3>What the labels mean</h3></div>
+        <table class="tbl"><thead><tr><th>Label</th><th>Meaning</th><th>Typical example</th></tr></thead><tbody>
+          <tr><td><span class="lbl" style="--c:var(--c-normal)">normal</span></td><td>Ordinary, legitimate traffic</td><td class="muted">A web page request over HTTP</td></tr>
+          <tr><td><span class="lbl" style="--c:var(--c-dos)">dos</span></td><td>Denial of service: flooding a server so real users cannot reach it</td><td class="muted">SYN flood (neptune), ICMP echo flood (smurf)</td></tr>
+          <tr><td><span class="lbl" style="--c:var(--c-probe)">probe</span></td><td>Scanning to find open ports, hosts or weaknesses</td><td class="muted">Port sweep, nmap scan</td></tr>
+          <tr><td><span class="lbl" style="--c:var(--c-r2l)">r2l</span></td><td>Remote to local: an outsider trying to get a login on the machine</td><td class="muted">Password guessing over FTP or Telnet</td></tr>
+          <tr><td><span class="lbl" style="--c:var(--c-u2r)">u2r</span></td><td>User to root: a local user trying to gain administrator rights</td><td class="muted">Buffer overflow to a root shell</td></tr>
+        </tbody></table></div>
+
+      <div class="faq card">
+        <h3>Good to know</h3>
+        <details><summary>What if the API is offline?</summary><p>The console switches to a small rule-based heuristic so you can still try it, and shows an orange banner. Those labels are not from the trained model. Start the Docker stack (<code>docker compose up</code>) for real predictions.</p></details>
+        <details><summary>Why is test accuracy around 75%, not 99%?</summary><p>The official test file contains 17 attack types the model never saw in training. On known attack types (validation data) accuracy is above 99%. The gap measures how well the model generalises to new attacks.</p></details>
+        <details><summary>What file format is accepted?</summary><p>A CSV with the 41 columns listed in the schema (in any order, extra columns are ignored), up to 10,000 rows per request. Download the sample from the Analyze page to see the exact format.</p></details>
+        <details><summary>Is my data stored?</summary><p>Your run history is kept only in this browser. The API logs each prediction (label and confidence, not the raw record) to the project's private S3 bucket.</p></details>
       </div>
     </section>
 

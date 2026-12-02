@@ -67,7 +67,7 @@
     const U = (n) => gl.getUniformLocation(pr, n);
     const PAL = {
       dark:  { BG: [0, 0, 0], C1: [0.02, 0.36, 0.22], C2: [0.10, 0.85, 0.52], K: 1.0 },
-      light: { BG: [0.961, 0.961, 0.969], C1: [0.80, 0.72, 1.00], C2: [1.00, 0.55, 0.82], K: 1.0 },  // lavender core, pink waves
+      light: { BG: [0.961, 0.961, 0.969], C1: [0.74, 0.94, 0.84], C2: [0.45, 0.90, 0.68], K: 0.7 },
     };
     let pal = PAL.dark, visible = true;
     window.setGlowTheme = (t) => { pal = PAL[t] || PAL.dark; };

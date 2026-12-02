@@ -46,7 +46,7 @@
           : `<div class="slotnote">Slot ready. When this is finished, set <code>status: "done"</code> and add results in <code>js/data.js</code>.</div>`}
         <div class="actions">
           ${w.status === "template" ? `<span class="muted" style="font-size:13px">Breakdown coming soon</span>` : `<button class="btn ghost" data-open="${w.id}">See breakdown <span class="arr">→</span></button>`}
-          <a class="btn solid" href="#${i + 1 < S.works.length ? "w-" + S.works[i + 1].id : "results"}">${i + 1 < S.works.length ? "Next" : "See the numbers"} <span class="arr">→</span></a>
+          <a class="btn solid" href="#${i + 1 < S.works.length ? "w-" + S.works[i + 1].id : "demo"}">${i + 1 < S.works.length ? "Next" : "Try the live demo"} <span class="arr">→</span></a>
         </div>
       </div>
     </article>`).join("");
