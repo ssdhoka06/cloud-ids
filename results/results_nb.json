@@ -1,0 +1,10 @@
+{
+  "model": "nb",
+  "accuracy": 0.5605,
+  "precision": 0.6729,
+  "recall": 0.5605,
+  "f1_score": 0.532,
+  "roc_auc": 0.6955,
+  "train_seconds": 0.1,
+  "test_samples": 22544
+}
