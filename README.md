@@ -70,7 +70,9 @@ report/               project report
 
 ## Dataset
 
-One of NSL-KDD, UNSW-NB15 or CICIDS2017. Raw and processed data are stored in S3, not in this repository. `data/feature_schema.json` lists the input columns, their order and their types. The model, the API and the demo file all follow it.
+**NSL-KDD**: 41 features, 5 classes (normal, dos, probe, r2l, u2r), preprocessed to 122 encoded features. Raw and processed data are stored in S3, not in this repository. `data/feature_schema.json` lists the 41 raw input columns, their order and their types. The models, the API and `data/demo_traffic.csv` all follow it. `data/preprocessor.json` is the fitted preprocessor the API uses to encode incoming records.
+
+Test scores on the official `KDDTest+` file are around 75% because it contains 17 attack types that never appear in training. This is expected for this benchmark. Details, file formats and how to load the data: [data/README.md](data/README.md). AWS setup: [deploy/aws/README.md](deploy/aws/README.md).
 
 ## Running locally
 
@@ -82,8 +84,9 @@ python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
 
-# Preprocess the data
+# Get the data: preprocess it yourself, or download the finished files from S3
 python data/preprocess.py
+# python data/s3_utils.py pull-data
 
 # Train a model (example: CNN-LSTM)
 python models/cnn_lstm/train_cnn_lstm.py

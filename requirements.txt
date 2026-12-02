@@ -1,0 +1,6 @@
+# Everything needed to preprocess data, train models and run the tests locally.
+# The API container installs api/requirements.txt only.
+-r api/requirements.txt
+-r api/requirements-dev.txt
+matplotlib>=3.8
+moto>=5.0

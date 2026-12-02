@@ -1,0 +1,435 @@
+{
+  "dataset": "NSL-KDD",
+  "schema_version": 1,
+  "n_features": 41,
+  "n_encoded_features": 122,
+  "note": "Raw input columns in this exact order. The API accepts extra columns (such as 'label') and ignores them. Encoding to the model input is done by data/preprocess.py (IDSPreprocessor).",
+  "features": [
+    {
+      "name": "duration",
+      "type": "numeric",
+      "dtype": "integer",
+      "min": 0.0,
+      "max": 42888.0,
+      "description": "Length of the connection in seconds"
+    },
+    {
+      "name": "protocol_type",
+      "type": "categorical",
+      "categories": [
+        "icmp",
+        "tcp",
+        "udp"
+      ],
+      "description": "Transport protocol (tcp, udp, icmp)"
+    },
+    {
+      "name": "service",
+      "type": "categorical",
+      "categories": [
+        "aol",
+        "auth",
+        "bgp",
+        "courier",
+        "csnet_ns",
+        "ctf",
+        "daytime",
+        "discard",
+        "domain",
+        "domain_u",
+        "echo",
+        "eco_i",
+        "ecr_i",
+        "efs",
+        "exec",
+        "finger",
+        "ftp",
+        "ftp_data",
+        "gopher",
+        "harvest",
+        "hostnames",
+        "http",
+        "http_2784",
+        "http_443",
+        "http_8001",
+        "imap4",
+        "irc",
+        "iso_tsap",
+        "klogin",
+        "kshell",
+        "ldap",
+        "link",
+        "login",
+        "mtp",
+        "name",
+        "netbios_dgm",
+        "netbios_ns",
+        "netbios_ssn",
+        "netstat",
+        "nnsp",
+        "nntp",
+        "ntp_u",
+        "other",
+        "pm_dump",
+        "pop_2",
+        "pop_3",
+        "printer",
+        "private",
+        "red_i",
+        "remote_job",
+        "rje",
+        "shell",
+        "smtp",
+        "sql_net",
+        "ssh",
+        "sunrpc",
+        "supdup",
+        "systat",
+        "telnet",
+        "tftp_u",
+        "tim_i",
+        "time",
+        "urh_i",
+        "urp_i",
+        "uucp",
+        "uucp_path",
+        "vmnet",
+        "whois",
+        "x11",
+        "z39_50"
+      ],
+      "description": "Destination network service (http, ftp, smtp, ...)"
+    },
+    {
+      "name": "flag",
+      "type": "categorical",
+      "categories": [
+        "oth",
+        "rej",
+        "rsto",
+        "rstos0",
+        "rstr",
+        "s0",
+        "s1",
+        "s2",
+        "s3",
+        "sf",
+        "sh"
+      ],
+      "description": "Connection status flag (SF, S0, REJ, ...)"
+    },
+    {
+      "name": "src_bytes",
+      "type": "numeric",
+      "dtype": "integer",
+      "min": 0.0,
+      "max": 1167519497.0,
+      "description": "Bytes sent from source to destination"
+    },
+    {
+      "name": "dst_bytes",
+      "type": "numeric",
+      "dtype": "integer",
+      "min": 0.0,
+      "max": 1309937401.0,
+      "description": "Bytes sent from destination to source"
+    },
+    {
+      "name": "land",
+      "type": "numeric",
+      "dtype": "binary",
+      "min": 0.0,
+      "max": 1.0,
+      "description": "1 if source and destination address and port are the same"
+    },
+    {
+      "name": "wrong_fragment",
+      "type": "numeric",
+      "dtype": "integer",
+      "min": 0.0,
+      "max": 3.0,
+      "description": "Number of wrong fragments"
+    },
+    {
+      "name": "urgent",
+      "type": "numeric",
+      "dtype": "integer",
+      "min": 0.0,
+      "max": 3.0,
+      "description": "Number of urgent packets"
+    },
+    {
+      "name": "hot",
+      "type": "numeric",
+      "dtype": "integer",
+      "min": 0.0,
+      "max": 77.0,
+      "description": "Number of hot indicators (access to system directories, program execution)"
+    },
+    {
+      "name": "num_failed_logins",
+      "type": "numeric",
+      "dtype": "integer",
+      "min": 0.0,
+      "max": 5.0,
+      "description": "Number of failed login attempts"
+    },
+    {
+      "name": "logged_in",
+      "type": "numeric",
+      "dtype": "binary",
+      "min": 0.0,
+      "max": 1.0,
+      "description": "1 if login succeeded"
+    },
+    {
+      "name": "num_compromised",
+      "type": "numeric",
+      "dtype": "integer",
+      "min": 0.0,
+      "max": 1739.0,
+      "description": "Number of compromised conditions"
+    },
+    {
+      "name": "root_shell",
+      "type": "numeric",
+      "dtype": "binary",
+      "min": 0.0,
+      "max": 1.0,
+      "description": "1 if a root shell was obtained"
+    },
+    {
+      "name": "su_attempted",
+      "type": "numeric",
+      "dtype": "integer",
+      "min": 0.0,
+      "max": 2.0,
+      "description": "1 if 'su root' was attempted"
+    },
+    {
+      "name": "num_root",
+      "type": "numeric",
+      "dtype": "integer",
+      "min": 0.0,
+      "max": 1743.0,
+      "description": "Number of root accesses"
+    },
+    {
+      "name": "num_file_creations",
+      "type": "numeric",
+      "dtype": "integer",
+      "min": 0.0,
+      "max": 43.0,
+      "description": "Number of file creation operations"
+    },
+    {
+      "name": "num_shells",
+      "type": "numeric",
+      "dtype": "integer",
+      "min": 0.0,
+      "max": 2.0,
+      "description": "Number of shell prompts"
+    },
+    {
+      "name": "num_access_files",
+      "type": "numeric",
+      "dtype": "integer",
+      "min": 0.0,
+      "max": 9.0,
+      "description": "Number of operations on access control files"
+    },
+    {
+      "name": "num_outbound_cmds",
+      "type": "numeric",
+      "dtype": "binary",
+      "min": 0.0,
+      "max": 0.0,
+      "description": "Number of outbound commands in an ftp session"
+    },
+    {
+      "name": "is_host_login",
+      "type": "numeric",
+      "dtype": "binary",
+      "min": 0.0,
+      "max": 1.0,
+      "description": "1 if the login belongs to the host list"
+    },
+    {
+      "name": "is_guest_login",
+      "type": "numeric",
+      "dtype": "binary",
+      "min": 0.0,
+      "max": 1.0,
+      "description": "1 if the login is a guest login"
+    },
+    {
+      "name": "count",
+      "type": "numeric",
+      "dtype": "integer",
+      "min": 0.0,
+      "max": 511.0,
+      "description": "Connections to the same host in the past 2 seconds"
+    },
+    {
+      "name": "srv_count",
+      "type": "numeric",
+      "dtype": "integer",
+      "min": 0.0,
+      "max": 511.0,
+      "description": "Connections to the same service in the past 2 seconds"
+    },
+    {
+      "name": "serror_rate",
+      "type": "numeric",
+      "dtype": "float",
+      "min": 0.0,
+      "max": 1.0,
+      "description": "Fraction of those connections with SYN errors"
+    },
+    {
+      "name": "srv_serror_rate",
+      "type": "numeric",
+      "dtype": "float",
+      "min": 0.0,
+      "max": 1.0,
+      "description": "Fraction of same-service connections with SYN errors"
+    },
+    {
+      "name": "rerror_rate",
+      "type": "numeric",
+      "dtype": "float",
+      "min": 0.0,
+      "max": 1.0,
+      "description": "Fraction of those connections with REJ errors"
+    },
+    {
+      "name": "srv_rerror_rate",
+      "type": "numeric",
+      "dtype": "float",
+      "min": 0.0,
+      "max": 1.0,
+      "description": "Fraction of same-service connections with REJ errors"
+    },
+    {
+      "name": "same_srv_rate",
+      "type": "numeric",
+      "dtype": "float",
+      "min": 0.0,
+      "max": 1.0,
+      "description": "Fraction of connections to the same service"
+    },
+    {
+      "name": "diff_srv_rate",
+      "type": "numeric",
+      "dtype": "float",
+      "min": 0.0,
+      "max": 1.0,
+      "description": "Fraction of connections to different services"
+    },
+    {
+      "name": "srv_diff_host_rate",
+      "type": "numeric",
+      "dtype": "float",
+      "min": 0.0,
+      "max": 1.0,
+      "description": "Fraction of same-service connections to different hosts"
+    },
+    {
+      "name": "dst_host_count",
+      "type": "numeric",
+      "dtype": "integer",
+      "min": 0.0,
+      "max": 255.0,
+      "description": "Connections to the destination host (last 100 connections)"
+    },
+    {
+      "name": "dst_host_srv_count",
+      "type": "numeric",
+      "dtype": "integer",
+      "min": 0.0,
+      "max": 255.0,
+      "description": "Connections to the same service on the destination host"
+    },
+    {
+      "name": "dst_host_same_srv_rate",
+      "type": "numeric",
+      "dtype": "float",
+      "min": 0.0,
+      "max": 1.0,
+      "description": "Fraction of destination host connections to the same service"
+    },
+    {
+      "name": "dst_host_diff_srv_rate",
+      "type": "numeric",
+      "dtype": "float",
+      "min": 0.0,
+      "max": 1.0,
+      "description": "Fraction of destination host connections to different services"
+    },
+    {
+      "name": "dst_host_same_src_port_rate",
+      "type": "numeric",
+      "dtype": "float",
+      "min": 0.0,
+      "max": 1.0,
+      "description": "Fraction of destination host connections from the same source port"
+    },
+    {
+      "name": "dst_host_srv_diff_host_rate",
+      "type": "numeric",
+      "dtype": "float",
+      "min": 0.0,
+      "max": 1.0,
+      "description": "Fraction of same-service connections from different hosts"
+    },
+    {
+      "name": "dst_host_serror_rate",
+      "type": "numeric",
+      "dtype": "float",
+      "min": 0.0,
+      "max": 1.0,
+      "description": "Fraction of destination host connections with SYN errors"
+    },
+    {
+      "name": "dst_host_srv_serror_rate",
+      "type": "numeric",
+      "dtype": "float",
+      "min": 0.0,
+      "max": 1.0,
+      "description": "Fraction of destination host same-service connections with SYN errors"
+    },
+    {
+      "name": "dst_host_rerror_rate",
+      "type": "numeric",
+      "dtype": "float",
+      "min": 0.0,
+      "max": 1.0,
+      "description": "Fraction of destination host connections with REJ errors"
+    },
+    {
+      "name": "dst_host_srv_rerror_rate",
+      "type": "numeric",
+      "dtype": "float",
+      "min": 0.0,
+      "max": 1.0,
+      "description": "Fraction of destination host same-service connections with REJ errors"
+    }
+  ],
+  "label": {
+    "column": "label",
+    "classes": [
+      "normal",
+      "dos",
+      "probe",
+      "r2l",
+      "u2r"
+    ],
+    "normal_class": "normal",
+    "attack_classes": [
+      "dos",
+      "probe",
+      "r2l",
+      "u2r"
+    ]
+  }
+}

@@ -19,7 +19,7 @@ RUN pip install --no-cache-dir -r api/requirements.txt
 COPY api/ api/
 COPY common/ common/
 COPY models/cnn_lstm/ models/cnn_lstm/
-COPY data/s3_utils.py data/feature_schema.json data/
+COPY data/s3_utils.py data/preprocess.py data/preprocessor.json data/feature_schema.json data/
 
 # Run as a non-root user
 RUN useradd --create-home appuser && mkdir -p /app/saved_models && chown -R appuser /app
