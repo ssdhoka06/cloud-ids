@@ -1,0 +1,10 @@
+{
+  "model": "lstm",
+  "accuracy": 0.7452,
+  "precision": 0.7856,
+  "recall": 0.7452,
+  "f1_score": 0.7112,
+  "roc_auc": 0.9151,
+  "train_seconds": 1013.7,
+  "test_samples": 22544
+}
