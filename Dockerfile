@@ -19,6 +19,7 @@ RUN pip install --no-cache-dir -r api/requirements.txt
 COPY api/ api/
 COPY common/ common/
 COPY models/cnn_lstm/ models/cnn_lstm/
+COPY models/dnn/inference.py models/dnn/dnn_weights.npz models/dnn/
 COPY data/s3_utils.py data/preprocess.py data/preprocessor.json data/feature_schema.json data/
 
 # Run as a non-root user

@@ -75,13 +75,19 @@ def _dummy_predict(df: pd.DataFrame) -> list[dict]:
     return [{"label": str(l), "confidence": float(c)} for l, c in zip(labels, confidences)]
 
 
+# Model priority: Person 2's CNN-LSTM, then Person 4's DNN (real trained network), then random dummy.
 try:
     from models.cnn_lstm.inference import predict as model_predict
     MODEL_MODE = "cnn-lstm"
 except Exception as exc:  # file empty, model missing, or import error
-    log.warning("Real model not available (%s). Using dummy predictor.", exc)
-    model_predict = _dummy_predict
-    MODEL_MODE = "dummy"
+    log.warning("CNN-LSTM not available (%s). Trying the DNN.", exc)
+    try:
+        from models.dnn.inference import predict as model_predict
+        MODEL_MODE = "dnn"
+    except Exception as exc2:
+        log.warning("DNN not available (%s). Using dummy predictor.", exc2)
+        model_predict = _dummy_predict
+        MODEL_MODE = "dummy"
 
 try:
     from data.s3_utils import log_to_s3

@@ -131,16 +131,8 @@
   let apiUp = false;
   fetch(`${S.apiBase}/health`, { cache: "no-store" }).then((r) => r.json()).then((j) => {
     apiUp = true; status.textContent = `Live · ${j.model || "model"} · ${j.instance || ""}`; status.className = "status live";
-  }).catch(() => { status.textContent = "Simulation"; status.className = "status sim"; });
+  }).catch(() => { status.textContent = "API offline"; status.className = "status sim"; });
 
-  function simulate(text) {
-    const n = Math.max(1, text.trim().split(/\r?\n/).length - 1);
-    const preds = Array.from({ length: Math.min(n, 80) }, (_, i) => {
-      const r = Math.random(), label = r < 0.45 ? "normal" : r < 0.72 ? "dos" : r < 0.86 ? "probe" : r < 0.97 ? "r2l" : "u2r";
-      return { row: i, label, confidence: 0.7 + Math.random() * 0.29, is_attack: label !== "normal" };
-    });
-    return { instance: "browser", model: "simulation", count: preds.length, attacks: preds.filter((p) => p.is_attack).length, predictions: preds, sim: true };
-  }
   async function run(file) {
     out.innerHTML = `<p class="muted">Analysing ${esc(file.name)}…</p>`;
     let data;
@@ -149,12 +141,11 @@
       const fd = new FormData(); fd.append("file", file, file.name);
       const r = await fetch(`${S.apiBase}/predict`, { method: "POST", body: fd }); if (!r.ok) throw 0;
       data = await r.json();
-    } catch (_) { data = simulate(await file.text()); }
+    } catch (_) { out.innerHTML = `<p class="note">The API is not reachable, so there is nothing to show. Start the stack (<code>deploy/local/run_stack.ps1</code> or <code>docker compose up</code>) and try again.</p>`; return; }
     const rate = data.count ? Math.round((data.attacks / data.count) * 100) : 0;
     out.innerHTML = `<div class="sum"><div>Records<b>${data.count}</b></div><div>Attacks<b class="atk">${data.attacks}</b></div><div>Attack rate<b>${rate}%</b></div><div>Served by<b style="font-size:20px;margin-top:10px">${esc(data.instance)}</b></div></div>
       ${data.predictions.map((p, i) => `<div class="prow" style="animation-delay:${Math.min(i, 30) * 22}ms"><span class="muted">#${p.row}</span>
-        <span class="lab ${p.is_attack ? "atk" : ""}">${esc(String(p.label).toUpperCase())}</span><span class="conf"><i style="width:${(p.confidence * 100).toFixed(0)}%"></i></span><span>${(p.confidence * 100).toFixed(0)}%</span></div>`).join("")}
-      ${data.sim ? `<p class="note">The API is offline, so these labels are simulated. Start the stack with docker compose to see real predictions.</p>` : ""}`;
+        <span class="lab ${p.is_attack ? "atk" : ""}">${esc(String(p.label).toUpperCase())}</span><span class="conf"><i style="width:${(p.confidence * 100).toFixed(0)}%"></i></span><span>${(p.confidence * 100).toFixed(0)}%</span></div>`).join("")}`;
   }
   $("#sample").addEventListener("click", async () => {
     try { const r = await fetch("assets/demo_traffic.csv"); if (!r.ok) throw 0; run(new File([await r.text()], "demo_traffic.csv", { type: "text/csv" })); }

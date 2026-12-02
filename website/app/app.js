@@ -1,5 +1,5 @@
 /* Cloud IDS Console. Talks to the FastAPI service through Nginx (/api/...).
-   When the API is unreachable it falls back to a transparent rule-based heuristic,
+   When the API is unreachable it says so (no fake predictions),
    clearly labelled in the UI, so the console can still be demonstrated. */
 (function () {
   // Connection settings (editable on the Settings page, saved in this browser)
@@ -64,25 +64,12 @@
       if (apiInfo.instance) polled[apiInfo.instance] = (polled[apiInfo.instance] || 0) + 1;
     } catch (_) { apiLive = false; }
     checkApi.done = true;
-    if (was !== null && was !== apiLive) toast(apiLive ? "API is back online. Predictions use the model again." : "API unreachable. Switched to the offline heuristic.");
+    if (was !== null && was !== apiLive) toast(apiLive ? "API is back online." : "API unreachable. Start the Docker stack.");
     const pill = $("#apiPill");
     pill.className = "api " + (apiLive ? "live" : "off");
-    $("span", pill).textContent = apiLive ? `API online · ${apiInfo.model || "model"}` : "API offline · heuristic mode";
-    $("#modeName").textContent = apiLive ? "Live API" : "Offline heuristic";
-    $("#modeNote").textContent = apiLive ? `Served by ${apiInfo.instance || "API"}` : "Start the Docker stack to use the trained model.";
-  }
-
-  /* ---------------- offline heuristic (not the model) ---------------- */
-  function heuristic(rec) {
-    const n = (k) => Number(rec[k]) || 0, s = String(rec.service || "").toLowerCase();
-    if (n("root_shell") > 0 || n("su_attempted") > 0 || (n("num_file_creations") > 0 && n("num_shells") > 0) || n("num_root") > 3) return ["u2r", 0.71];
-    if (n("num_failed_logins") > 0 || n("is_guest_login") === 1 || (["ftp", "ftp_data", "imap4", "telnet", "pop_3"].includes(s) && n("hot") > 2)) return ["r2l", 0.68];
-    const flag = String(rec.flag || "").toUpperCase();
-    if (n("serror_rate") > 0.7 || n("srv_serror_rate") > 0.7 || n("dst_host_serror_rate") > 0.7 || n("wrong_fragment") > 0
-      || (s === "ecr_i" && (n("count") > 100 || n("src_bytes") >= 1000))            // smurf: ICMP echo flood
-      || (["S0", "REJ"].includes(flag) && n("count") > 50)) return ["dos", 0.86];    // neptune: SYN flood
-    if (n("rerror_rate") > 0.6 || n("diff_srv_rate") > 0.5 || n("dst_host_diff_srv_rate") > 0.5 || n("dst_host_same_src_port_rate") > 0.9 && n("dst_host_srv_count") < 10) return ["probe", 0.74];
-    return ["normal", 0.80];
+    $("span", pill).textContent = apiLive ? `API online · ${apiInfo.model || "model"}` : "API offline";
+    $("#modeName").textContent = apiLive ? "Live API" : "API offline";
+    $("#modeNote").textContent = apiLive ? `Served by ${apiInfo.instance || "API"}` : "Run deploy/local/run_stack.ps1 or docker compose up.";
   }
 
   /* ---------------- CSV ---------------- */
@@ -99,9 +86,9 @@
     if (!records.length) return toast("No records to analyse");
     if (records.length > 10000) return toast("Limit is 10,000 records per run");
     const area = $("#resultArea");
-    area.innerHTML = `<div class="card"><div class="empty"><b>Analysing ${fmtN(records.length)} record${records.length > 1 ? "s" : ""}…</b>Sending to ${apiLive ? "the model" : "the offline heuristic"}</div></div>`;
+    area.innerHTML = `<div class="card"><div class="empty"><b>Analysing ${fmtN(records.length)} record${records.length > 1 ? "s" : ""}…</b>Sending to the model</div></div>`;
     await checkApi();
-    const t0 = performance.now(); let preds, mode = "heuristic", instance = "browser", err = null;
+    const t0 = performance.now(); let preds, mode = "", instance = "", err = null;
     if (apiLive) {
       try {
         let r;
@@ -116,7 +103,10 @@
         preds = j.predictions.map((p) => [String(p.label).toLowerCase(), p.confidence]); mode = j.model || "model"; instance = j.instance || "api";
       } catch (e) { err = e.message || String(e); }
     }
-    if (!preds) preds = records.map(heuristic);
+    if (!preds) {
+      area.innerHTML = `<div class="card"><div class="empty"><b>The API is not reachable</b>${esc(err || "Start the stack with deploy/local/run_stack.ps1 (or docker compose up), then try again.")}</div></div>`;
+      return toast("Analysis failed: API not reachable");
+    }
     const ms = performance.now() - t0;
     const hasTruth = records.some((r) => r.label);
     const rows = records.slice(0, MAX_ROWS_STORED).map((r, i) => ({ i, label: preds[i][0], conf: preds[i][1], truth: hasTruth ? String(r.label || "").toLowerCase() : null,
@@ -146,9 +136,8 @@
     const rate = run.n ? run.attacks / run.n : 0;
     const single = run.n === 1, top = run.rows[0];
     area.innerHTML = `
-      <div class="res-head"><div><h2>${esc(run.name)}</h2><p class="meta">${when(run.time)} · ${fmtN(run.n)} record${run.n > 1 ? "s" : ""} · ${run.ms < 1 ? "under 1 ms" : run.ms + " ms"} · ${run.mode === "heuristic" ? "offline heuristic" : "model: " + esc(run.mode)} · served by ${esc(run.instance)}</p></div>
+      <div class="res-head"><div><h2>${esc(run.name)}</h2><p class="meta">${when(run.time)} · ${fmtN(run.n)} record${run.n > 1 ? "s" : ""} · ${run.ms < 1 ? "under 1 ms" : run.ms + " ms"} · ${"model: " + esc(run.mode)} · served by ${esc(run.instance)}</p></div>
         <div class="row"><button class="btn small" data-exp="csv">Export CSV</button><button class="btn small" data-exp="json">Export JSON</button><button class="btn small primary" id="again">New analysis</button></div></div>
-      ${run.mode === "heuristic" ? `<div class="banner">⚠︎ <span>The API was not reachable${run.err ? ` (${esc(run.err)})` : ""}, so these labels come from a simple rule-based heuristic, not the trained model. Start the Docker stack for real predictions.</span></div>` : ""}
       ${run.mode === "dummy" ? `<div class="banner">⚠︎ <span>The API is running with a placeholder model. Real predictions appear once the CNN-LSTM model file is deployed.</span></div>` : ""}
       ${single ? `<div class="card"><div class="verdict"><div><p class="muted small">Verdict</p><p class="big" style="color:${COLOR[top.label]}">${esc(top.label)}</p></div>
           <div><p class="muted small">${esc(NAMES[top.label] || top.label)}</p><p style="font-size:22px;font-weight:600">${pct(top.conf)} confidence</p>
@@ -266,7 +255,7 @@
     return `<table class="tbl"><thead><tr><th>Run</th><th>When</th><th>Records</th><th>Attacks</th><th>Accuracy</th><th>Mode</th></tr></thead><tbody>${runs.map((r) => `
       <tr class="click" data-run="${r.id}"><td><b style="font-weight:500">${esc(r.name)}</b></td><td class="muted">${when(r.time)}</td><td>${fmtN(r.n)}</td>
       <td>${fmtN(r.attacks)} <span class="muted">(${pct(r.n ? r.attacks / r.n : 0, 0)})</span></td><td>${r.acc == null ? "—" : pct(r.acc)}</td>
-      <td class="muted">${r.mode === "heuristic" ? "Heuristic" : esc(r.mode)}</td></tr>`).join("")}</tbody></table>`;
+      <td class="muted">${esc(r.mode)}</td></tr>`).join("")}</tbody></table>`;
   }
   const bindRunRows = (root) => $$("[data-run]", root).forEach((tr) => tr.addEventListener("click", () => (location.hash = "history/" + tr.dataset.run)));
 
