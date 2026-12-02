@@ -123,12 +123,13 @@ jobs:
             cd ~/cloud-ids
             # Secrets live only in this shell session and a root-readable .env, never in git
             umask 077
-            printf 'API_IMAGE=%s
-S3_BUCKET=%s
-AWS_ACCESS_KEY_ID=%s
-AWS_SECRET_ACCESS_KEY=%s
-AWS_DEFAULT_REGION=%s
-'               "$API_IMAGE" "$S3_BUCKET" "$AWS_ACCESS_KEY_ID" "$AWS_SECRET_ACCESS_KEY" "${AWS_DEFAULT_REGION:-ap-south-1}" > .env
+            {
+              echo "API_IMAGE=$API_IMAGE"
+              echo "S3_BUCKET=$S3_BUCKET"
+              echo "AWS_ACCESS_KEY_ID=$AWS_ACCESS_KEY_ID"
+              echo "AWS_SECRET_ACCESS_KEY=$AWS_SECRET_ACCESS_KEY"
+              echo "AWS_DEFAULT_REGION=${AWS_DEFAULT_REGION:-ap-south-1}"
+            } > .env
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
             COMPOSE="docker compose -f docker-compose.yml -f docker-compose.prod.yml"
             $COMPOSE pull api
