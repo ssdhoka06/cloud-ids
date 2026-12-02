@@ -185,3 +185,21 @@ async def predict_csv(background: BackgroundTasks, file: UploadFile = File(...))
 @app.post("/predict/json")
 def predict_json(records: list[dict[str, Any]], background: BackgroundTasks) -> dict:
     return _run_prediction(pd.DataFrame(records), background)
+
+
+@app.get("/schema")
+def schema() -> dict:
+    return {"features": FEATURES}
+
+
+@app.get("/status")
+def status() -> dict:
+    return {
+        "status": "ok",
+        "instance": INSTANCE,
+        "model": MODEL_MODE,
+        "features": len(FEATURES),
+        "s3_logging": bool(log_to_s3 is not None and os.getenv("S3_BUCKET")),
+        "max_rows": MAX_ROWS,
+        "version": app.version,
+    }

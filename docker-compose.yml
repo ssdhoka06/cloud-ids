@@ -28,12 +28,13 @@ services:
       - "80:80"
     volumes:
       - ./deploy/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./frontend:/usr/share/nginx/html:ro
+      - ./results:/srv/results:ro
     depends_on:
       api:
         condition: service_healthy
     restart: unless-stopped
 
-  # Person 2's monitoring. Start with: docker compose --profile monitoring up -d
   prometheus:
     image: prom/prometheus:v2.55.1
     profiles: ["monitoring"]
