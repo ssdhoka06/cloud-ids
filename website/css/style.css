@@ -302,3 +302,46 @@ dialog .links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
   *, *::before, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; }
   html { scroll-behavior: auto; } .reveal { opacity: 1; transform: none; }
 }
+
+
+/* ==========================================================================
+   Light theme: pink / purple gradient + technical grid
+   ========================================================================== */
+[data-theme="light"] { --pp: linear-gradient(90deg, #8b5cf6, #d946ef 55%, #ff5fa2); --pp-glow: rgba(217,70,239,.28); }
+/* blueprint grid over the hero, fading out at the edges */
+.hero::after { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity .6s;
+  background-image:
+    linear-gradient(rgba(91,33,182,.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(91,33,182,.07) 1px, transparent 1px),
+    linear-gradient(rgba(91,33,182,.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(91,33,182,.035) 1px, transparent 1px);
+  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px; background-position: center;
+  -webkit-mask-image: radial-gradient(70% 70% at 50% 45%, #000 30%, transparent 80%); mask-image: radial-gradient(70% 70% at 50% 45%, #000 30%, transparent 80%); }
+[data-theme="light"] .hero::after { opacity: 1; }
+/* small technical labels in the hero corners */
+.hero .tech { position: absolute; z-index: 1; font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em; color: rgba(91,33,182,.55); opacity: 0; transition: opacity .6s; pointer-events: none; }
+[data-theme="light"] .hero .tech { opacity: 1; }
+.hero .tech.tl { top: 250px; left: 24px; } .hero .tech.tr { top: 76px; right: 26px; text-align: right; }
+.hero .tech.bl { bottom: 22px; left: 24px; } .hero .tech.br { bottom: 22px; right: 26px; text-align: right; }
+@media (max-width: 720px) { .hero .tech { display: none; } }
+
+/* headline accent word in gradient */
+[data-theme="light"] .headline em { background: var(--pp); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: .06em; }
+[data-theme="light"] .title em { background: var(--pp); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: .06em; }
+/* accents */
+[data-theme="light"] .nav a i { background: #d946ef; box-shadow: 0 0 8px #d946ef; }
+[data-theme="light"] .tile.big { background: radial-gradient(120% 120% at 0% 0%, rgba(139,92,246,.20), rgba(255,95,162,.10) 45%, transparent 70%), var(--card); }
+[data-theme="light"] .tile.big .n { background: var(--pp); -webkit-background-clip: text; background-clip: text; color: transparent; }
+[data-theme="light"] .fill { background: var(--pp); box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 0 22px var(--pp-glow); }
+[data-theme="light"] .fill.cl { background: linear-gradient(90deg, #c4b5fd, #a78bfa); box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 0 18px rgba(139,92,246,.2); }
+[data-theme="light"] .bar.best .v { color: #c026d3; }
+[data-theme="light"] .stage::before { background: radial-gradient(closest-side, rgba(217,70,239,.22), rgba(139,92,246,.10) 55%, transparent); }
+[data-theme="light"] .av { background: radial-gradient(circle at 30% 25%, #fff, #e9d5ff 35%, #d946ef 75%, #8b5cf6); color: #fff; box-shadow: 0 6px 20px rgba(217,70,239,.35); }
+[data-theme="light"] .member li::before { background: linear-gradient(#8b5cf6, #ff5fa2); }
+[data-theme="light"] .btn.solid:hover { box-shadow: 0 0 0 4px rgba(217,70,239,.2); }
+[data-theme="light"] .btn.solid { background: linear-gradient(135deg, #1d1d1f, #3b1f4f); }
+[data-theme="light"] .link { color: #a21caf; }
+[data-theme="light"] .drop.over { background: rgba(217,70,239,.07); }
+[data-theme="light"] .flow li span { background: rgba(255,255,255,.7); }
+[data-theme="light"] .flow li:nth-child(3) span { background: var(--pp); color: #fff; border-color: transparent; }
+[data-theme="light"] ::selection { background: #d946ef; color: #fff; }
