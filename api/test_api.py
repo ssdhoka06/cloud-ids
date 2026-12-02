@@ -42,3 +42,20 @@ def test_empty_input():
 def test_wrong_file_type():
     r = client.post("/predict", files={"file": ("test.txt", "hello", "text/plain")})
     assert r.status_code == 415
+
+
+def test_dnn_gives_real_predictions():
+    """The DNN fallback must separate an obvious SYN flood from ordinary web traffic."""
+    from models.dnn.inference import predict
+
+    base = {c: 0 for c in FEATURES}
+    normal = {**base, "protocol_type": "tcp", "service": "http", "flag": "SF", "src_bytes": 230,
+              "dst_bytes": 4000, "logged_in": 1, "count": 3, "srv_count": 3, "same_srv_rate": 1,
+              "dst_host_count": 20, "dst_host_srv_count": 200, "dst_host_same_srv_rate": 1}
+    flood = {**base, "protocol_type": "tcp", "service": "private", "flag": "S0", "count": 280,
+             "srv_count": 20, "serror_rate": 1, "srv_serror_rate": 1, "same_srv_rate": 0.07,
+             "diff_srv_rate": 0.06, "dst_host_count": 255, "dst_host_srv_count": 20,
+             "dst_host_serror_rate": 1, "dst_host_srv_serror_rate": 1}
+    out = predict(pd.DataFrame([normal, flood]))
+    assert out[0]["label"] == "normal"
+    assert out[1]["label"] == "dos"

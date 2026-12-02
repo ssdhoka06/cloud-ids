@@ -255,6 +255,9 @@ monitoring/prometheus-data/
 *.key
 credentials.json
 
+# Website demo sample
+!website/assets/demo_traffic.csv
+
 # Demo runs on random data
 results/*_demo*.json
 results/plots/*_demo*

@@ -99,7 +99,7 @@ jobs:
           host: ${{ secrets.ORACLE_HOST }}
           username: ${{ secrets.ORACLE_USER }}
           key: ${{ secrets.ORACLE_SSH_KEY }}
-          source: "docker-compose.yml,docker-compose.prod.yml,deploy/nginx,frontend,monitoring/prometheus.yml,results"
+          source: "docker-compose.yml,docker-compose.prod.yml,deploy/nginx,website,monitoring/prometheus.yml,results"
           target: "~/cloud-ids"
           overwrite: true
 

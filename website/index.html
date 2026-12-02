@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloud IDS — Let's keep it safe.</title>
+<meta name="description" content="Cloud IDS: a deep learning intrusion detection system for cloud computing.">
+<script>
+  (function () {
+    var q = new URLSearchParams(location.search).get("theme"); var t = q || localStorage.getItem("theme") || "dark";
+    document.documentElement.setAttribute("data-theme", t);
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- Liquid glass filters are injected here by js/glass.js -->
+<svg id="glassDefs" width="0" height="0" style="position:absolute" aria-hidden="true"></svg>
+
+<!-- Menu button (phones only) -->
+<button class="menu-btn glass" id="menuBtn" aria-expanded="false" aria-controls="nav"><span class="bars"></span>Menu</button>
+
+<!-- Floating nav (top left) -->
+<nav class="nav glass" id="nav" aria-label="Main">
+  <a href="#home" class="on"><i></i>Home</a>
+  <a href="#works"><i></i>Works</a>
+  <a href="#demo"><i></i>Live demo</a>
+  <a href="#results"><i></i>Results</a>
+  <a href="#about"><i></i>About us</a>
+  <a href="#contact"><i></i>Contact</a>
+</nav>
+
+<a class="console-btn glass" href="app/" title="Open the Cloud IDS console"><i></i>Console</a>
+
+<button class="theme glass" id="themeBtn" aria-label="Toggle light and dark mode">
+  <span class="sun" aria-hidden="true">☀</span><span class="moon" aria-hidden="true">☾</span>
+</button>
+
+<main>
+<!-- ================= HERO ================= -->
+<section class="hero" id="home">
+  <canvas id="glow" aria-hidden="true"></canvas>
+  <span class="tech tl" aria-hidden="true">NSL-KDD · 122 FEATURES<br>5 CLASSES</span>
+  <span class="tech tr" aria-hidden="true">SYS.STATUS: MONITORING<br>4 DL MODELS · 3 BASELINES</span>
+  <span class="tech bl" aria-hidden="true">MODEL/CNN-LSTM · v1</span>
+  <span class="tech br" aria-hidden="true">SCROLL ↓</span>
+  <div class="hero-inner" id="heroInner">
+    <h1 class="headline"><span class="hl">Let’s keep</span><span class="hl">it <em>safe.</em></span></h1>
+
+    <div class="scene" id="scene">
+      <!-- server on the left -->
+      <div class="server" aria-hidden="true">
+        <div class="server-face">
+          <div class="bay"><i class="led g"></i><i class="led g d1"></i><span></span></div>
+          <div class="bay"><i class="led g d2"></i><i class="led o"></i><span></span></div>
+          <div class="bay"><i class="led g d3"></i><i class="led g"></i><span></span></div>
+          <div class="vent"></div>
+          <div class="badge">IDS-01</div>
+        </div>
+      </div>
+
+      <!-- the TV -->
+      <div class="tv" aria-label="CRT television showing the Cloud IDS logo">
+        <div class="tv-case">
+          <div class="bezel">
+            <div class="screen" id="screen">
+              <canvas id="ascii"></canvas>
+              <div class="scan"></div><div class="shine"></div>
+            </div>
+          </div>
+          <div class="tv-panel">
+            <span class="brand">CLOUD·IDS</span><span class="model">CTM 0122</span>
+            <span class="pw"><small>power</small><button id="power" aria-label="Power"></button></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- liquid metal cloud on the right -->
+      <div class="plinth" aria-hidden="true">
+        <canvas id="liquid" width="360" height="360"></canvas>
+        <div class="plinth-base"></div>
+      </div>
+
+      <div class="desk" aria-hidden="true"><div class="desk-top"></div><div class="desk-front"></div></div>
+    </div>
+
+    <p class="intro">Cloud IDS, a deep learning intrusion detection system that watches cloud traffic.<br>Four neural networks, one pipeline, zero sleep.</p>
+    <div class="hero-cta"><a class="btn solid big" href="app/">Open the console <span class="arr">→</span></a><a class="btn ghost big" href="#works">See the work</a></div>
+  </div>
+</section>
+
+<!-- ================= WORKS ================= -->
+<section class="works" id="works">
+  <h2 class="title reveal">Cool stuff we’ve built</h2>
+  <div id="worksList"></div>
+</section>
+
+<!-- ================= DEMO ================= -->
+<section class="demo" id="demo">
+  <h2 class="title reveal">Send it some traffic</h2>
+  <p class="lede reveal">Upload network connections as a CSV, or run the sample. Every record gets a label and a confidence score.<br><a class="link" href="app/#analyze">Open the full console</a> for history, scoring, exports and system checks.</p>
+  <div class="console glass-card reveal">
+    <div class="console-head">
+      <span class="dots"><i></i><i></i><i></i></span>
+      <span class="mono">POST /api/predict</span>
+      <span class="status" id="apiStatus">checking…</span>
+    </div>
+    <div class="console-body">
+      <div class="drop" id="drop" tabindex="0">
+        <p class="drop-t">Drop a .csv file</p>
+        <p class="drop-s">or <button class="link" id="pick">choose one</button></p>
+        <input type="file" id="file" accept=".csv" hidden>
+        <button class="btn solid" id="sample">Run sample · 40 records</button>
+      </div>
+      <div class="out" id="out" aria-live="polite"><p class="muted">Results appear here.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= RESULTS ================= -->
+<section class="results" id="results">
+  <h2 class="title reveal">The numbers</h2>
+  <p class="lede reveal">Tested on KDDTest+, which contains 17 attack types never seen in training.<br>Around 75% is the honest range on this benchmark.</p>
+
+  <div class="bento">
+    <article class="tile big glass-card reveal">
+      <p class="k">Best model so far</p>
+      <p class="n" id="bestN">78.1%</p>
+      <p class="s" id="bestS">DNN accuracy on unseen attacks</p>
+    </article>
+    <article class="tile glass-card reveal"><p class="k">Validation accuracy</p><p class="n sm">99.7%</p><p class="s">on known attack types</p></article>
+    <article class="tile glass-card reveal"><p class="k">Models compared</p><p class="n sm">7</p><p class="s">4 deep learning, 3 classical</p></article>
+    <article class="tile wide glass-card reveal">
+      <div class="seg glass" id="seg" role="tablist">
+        <span class="seg-pill" id="segPill"></span>
+        <button class="on" data-m="accuracy">Accuracy</button><button data-m="f1_score">F1</button><button data-m="roc_auc">ROC-AUC</button><button data-m="precision">Precision</button>
+      </div>
+      <div class="bars" id="bars"></div>
+      <p class="foot" id="resultsSource"></p>
+    </article>
+  </div>
+</section>
+
+<!-- ================= ABOUT ================= -->
+<section class="about" id="about">
+  <h2 class="title reveal">Four layers, one pipeline</h2>
+  <p class="lede reveal">Each layer pairs one deep learning model with one piece of the cloud, and together they form the full system.</p>
+  <div class="team" id="team"></div>
+  <ol class="flow reveal" id="flow"></ol>
+</section>
+
+<!-- ================= CONTACT ================= -->
+<section class="contact" id="contact">
+  <h2 class="title big reveal">Let’s <em>talk.</em></h2>
+  <p class="lede reveal">Questions about the project, the models or the deployment?</p>
+  <div class="contact-row reveal">
+    <button class="btn glass mail" id="mail"><span id="mailText"></span><small id="mailHint">Copy</small></button>
+    <a class="btn ghost" id="gh" target="_blank" rel="noopener">GitHub ↗</a>
+  </div>
+</section>
+</main>
+
+<footer class="footer">
+  <span>© <span id="year"></span> Cloud IDS</span>
+  <span class="credit">All UI/UX rights reserved</span>
+</footer>
+
+<dialog id="dlg"><button class="x" id="dlgX" aria-label="Close">×</button><div id="dlgBody"></div></dialog>
+
+<script src="js/data.js"></script>
+<script src="js/glass.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/liquid-logo.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
