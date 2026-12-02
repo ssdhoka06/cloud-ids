@@ -363,6 +363,103 @@ input[type=range]{width:100%;accent-color:var(--brand)}
 @media (max-width:1150px){.themes{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:1150px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{grid-template-columns:1fr}.hero-map{min-height:280px}.g3{grid-template-columns:1fr}}
 @media (max-width:860px){.shell{grid-template-columns:1fr}aside{display:none}.g2{grid-template-columns:1fr}.content{padding:18px}.search{display:none}.lbviz{grid-template-columns:1fr;gap:24px}.pipe{grid-template-columns:repeat(2,1fr);row-gap:22px}.pipe::before{display:none}}
+
+/* Morphing sidebar indicator */
+.nav{position:relative}
+.nav a{position:relative;z-index:1}
+.nav a.active{background:transparent;box-shadow:none;color:#fff;font-weight:600}
+.nav-ind{position:absolute;left:12px;right:12px;top:0;height:0;border-radius:9px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.16);box-shadow:0 8px 20px -10px rgba(0,0,0,.5);transition:top .38s cubic-bezier(.65,0,.25,1.15),height .38s cubic-bezier(.65,0,.25,1.15),opacity .2s;opacity:0;z-index:0;pointer-events:none}
+.nav-ind.on{opacity:1}
+.nav-ind::before{content:"";position:absolute;left:-1px;top:22%;bottom:22%;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
+.nav a:hover{transform:none}
+
+/* Bottom morphing nav (narrow screens only) */
+.bnav{display:none}
+@media (max-width:860px){
+  body{padding-bottom:92px}
+  .pop{position:fixed;left:12px;right:12px;top:70px;width:auto}
+  .sys-alert{margin:14px 18px 0}
+  .bnav{display:flex;position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:30;padding:6px;gap:2px;border-radius:999px;background:var(--brand);box-shadow:0 18px 40px -14px rgba(var(--ink-rgb),.6)}
+  .bnav a,.bnav button{position:relative;z-index:1;display:flex;align-items:center;gap:7px;height:44px;padding:0 13px;border-radius:999px;color:rgba(255,255,255,.72);font-weight:600;font-size:13px;white-space:nowrap;transition:color .3s}
+  .bnav a span{max-width:0;overflow:hidden;opacity:0;transition:max-width .38s cubic-bezier(.65,0,.25,1.15),opacity .25s}
+  .bnav a.active{color:var(--brand)}
+  .bnav a.active span{max-width:110px;opacity:1}
+  .bnav .b-ind{position:absolute;top:6px;bottom:6px;left:6px;width:0;border-radius:999px;background:#fff;transition:left .38s cubic-bezier(.65,0,.25,1.15),width .38s cubic-bezier(.65,0,.25,1.15);z-index:0}
+  .toasts{bottom:96px;right:12px;left:12px}
+  .content .grid{grid-template-columns:1fr!important}
+  .hero-text{padding:26px 22px}
+  .page-head{flex-direction:column;align-items:flex-start}
+}
+
+/* Particles behind the hero */
+.hero canvas.particles{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.hero-text,.hero-map{z-index:1}
+
+/* Info tooltips (shown with the shared #tip element so cards never clip them) */
+.info{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:var(--v08);color:var(--text-3);font-size:10px;font-weight:700;font-style:normal;cursor:help;margin-left:6px;vertical-align:1px}
+.info:hover{background:var(--brand);color:#fff}
+.tip.up{transform:translateY(-4px)}.tip.up.show{transform:none}
+
+/* Top bar icon button and notification centre */
+.icon-btn{position:relative;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:#fff;border:1px solid var(--v12);color:var(--text-2);transition:border-color .2s,color .2s}
+.icon-btn:hover{border-color:var(--v40);color:var(--brand)}
+.icon-btn .bdot{position:absolute;top:7px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px #fff}
+.bell-wrap{position:relative}
+.pop{position:absolute;right:0;top:calc(100% + 10px);width:360px;max-height:440px;display:flex;flex-direction:column;background:#fff;border:1px solid var(--v08);border-radius:14px;box-shadow:0 24px 60px -20px rgba(var(--ink-rgb),.45);opacity:0;pointer-events:none;transform:translateY(-6px) scale(.98);transform-origin:top right;transition:opacity .2s,transform .25s var(--ease);z-index:45}
+.pop.show{opacity:1;pointer-events:auto;transform:none}
+.pop-head{display:flex;justify-content:space-between;align-items:center;padding:13px 16px;border-bottom:1px solid var(--v08)}
+.pop-head b{font-size:14px}
+.pop ul{list-style:none;overflow:auto;padding:6px}
+.pop li{display:flex;gap:11px;padding:10px;border-radius:10px;font-size:13px}
+.pop li:hover{background:var(--tint)}
+.pop li i{width:8px;height:8px;border-radius:50%;background:var(--brand);margin-top:6px;flex-shrink:0}
+.pop li.rose i{background:var(--accent)}
+.pop li b{display:block;font-weight:600}
+.pop li span{color:var(--text-2)}
+.pop li small{display:block;color:var(--text-3);font-size:11.5px;margin-top:2px}
+
+/* System alert bar */
+.sys-alert{display:none;align-items:center;gap:12px;margin:18px 30px 0;padding:12px 16px;border-radius:12px;background:var(--accent-bg);border:1px solid var(--accent-border);font-size:13.5px;animation:viewIn .35s var(--ease)}
+.sys-alert.show{display:flex}
+.sys-alert .a-ico{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);flex-shrink:0}
+.sys-alert b{display:block}
+.sys-alert span{color:var(--text-2)}
+.sys-alert .btn{margin-left:auto;height:34px}
+
+/* Toggle (DaisyUI style) */
+.toggle{appearance:none;-webkit-appearance:none;width:44px;height:26px;border-radius:99px;background:var(--v20);position:relative;cursor:pointer;transition:background .25s;flex-shrink:0}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);transition:transform .3s cubic-bezier(.65,0,.25,1.25)}
+.toggle:checked{background:var(--brand)}
+.toggle:checked::after{transform:translateX(18px)}
+.pref{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--v05)}
+.pref:last-child{border-bottom:0;padding-bottom:0}
+.pref:first-child{padding-top:0}
+.pref b{display:block;font-weight:600}
+.pref small{color:var(--text-3);font-size:12.5px}
+
+/* Radial progress (DaisyUI style) */
+@property --val{syntax:'<number>';inherits:false;initial-value:0}
+.radial{--val:0;--size:92px;--c:var(--brand);width:var(--size);height:var(--size);border-radius:50%;position:relative;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--val) * 1%),var(--v08) 0);transition:--val 1.1s var(--ease)}
+.radial::before{content:"";position:absolute;inset:9px;border-radius:50%;background:#fff}
+.radial span{position:relative;font-family:var(--display);font-weight:600;font-size:17px}
+.mcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.mcard{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:20px 16px}
+.mcard.top{border-color:var(--accent-border);box-shadow:0 0 0 4px var(--accent-bg),var(--shadow)}
+.mcard.top .radial{--c:var(--accent)}
+.mcard b{font-weight:700;font-size:14.5px}
+.mcard small{color:var(--text-3);font-size:12px}
+
+/* Accordion (DaisyUI collapse) */
+.acc details{border-top:1px solid var(--v08)}
+.acc details:first-child{border-top:0}
+.acc summary{list-style:none;display:flex;align-items:center;gap:14px;padding:15px 18px;cursor:pointer;font-weight:600;transition:background .15s}
+.acc summary::-webkit-details-marker{display:none}
+.acc summary:hover{background:var(--tint)}
+.acc summary .num{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--v08);color:var(--brand);font-size:12px;font-weight:700;flex-shrink:0}
+.acc details[open] summary .num{background:var(--brand);color:#fff}
+.acc summary .chev{margin-left:auto;transition:transform .3s var(--ease);color:var(--text-3)}
+.acc details[open] summary .chev{transform:rotate(180deg)}
+.acc .acc-body{padding:0 18px 16px 60px;color:var(--text-2);animation:viewIn .3s var(--ease)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}.hero h1 .ch{opacity:1}}
 </style>
 </head>
@@ -385,13 +482,16 @@ input[type=range]{width:100%;accent-color:var(--brand)}
       <div class="crumbs"><span>cloud-ids</span><span>/</span><b id="crumb">Overview</b></div>
       <div class="top-right">
         <button class="search" id="openPalette"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>Search or jump to<kbd id="kbd">⌘K</kbd></button>
+        <div class="bell-wrap"><button class="icon-btn" id="bellBtn" aria-label="Notifications"><svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="bdot" id="bellDot" hidden></span></button><div class="pop" id="bellPop"></div></div>
         <div class="chip-status"><span class="dot idle" id="connDot"></span><span id="connText">Checking</span></div>
       </div>
     </header>
+    <div class="sys-alert" id="sysAlert"><span class="a-ico"><svg class="i" viewBox="0 0 24 24"><path d="m10.3 3.9-8.2 14a2 2 0 0 0 1.7 3h16.4a2 2 0 0 0 1.7-3l-8.2-14a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span><div><b>The detection API is unreachable</b><span id="sysAlertSub">Start the containers with docker compose up -d, then retry.</span></div><button class="btn" id="sysRetry">Retry now</button></div>
     <div class="content" id="view"></div>
   </div>
 </div>
 
+<nav class="bnav" id="bnav"><i class="b-ind" id="bInd"></i></nav>
 <div class="scrim" id="scrim"></div>
 <div class="drawer" id="drawer"></div>
 <div class="modal" id="palette"><div class="scrim2"></div><div class="palette"><input type="text" id="palIn" placeholder="Type a page or action" autocomplete="off"><ul id="palList"></ul></div></div>
@@ -438,6 +538,9 @@ const store = {
 };
 let cfg = { ...DEFAULTS, ...store.get('cfg', {}) };
 let runs = store.get('runs', []);
+let prefs = { particles: true, ambient: true, popups: true, ...store.get('prefs', {}) };
+let events = store.get('events', []);
+let unread = store.get('unread', 0);
 const S = { status: null, online: null, schema: [], replicas: [], latency: [], polled: {}, last: null, inputRows: null, filter: 'all', mode: 'csv', file: null, json: '', results: null, resLoading: false, plots: [], gh: null, metric: 'f1_score', uploaded: [] };
 
 const $ = s => document.querySelector(s);
@@ -451,11 +554,36 @@ const cap = s => String(s).replace(/_/g, ' ').replace(/^./, c => c.toUpperCase()
 
 /* ================= Toasts ================= */
 function toast(title, msg = '', rose = false) {
+  events.unshift({ title, msg, rose, time: Date.now() }); events = events.slice(0, 50); store.set('events', events);
+  if (!$('#bellPop').classList.contains('show')) { unread++; store.set('unread', unread); }
+  paintBell();
+  if (!prefs.popups) return;
   const t = document.createElement('div'); t.className = 'toast' + (rose ? ' rose' : '');
   t.innerHTML = `<i></i><div><b>${esc(title)}</b>${msg ? `<span>${esc(msg)}</span>` : ''}</div>`;
   $('#toasts').appendChild(t);
   setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, 4200);
 }
+
+function paintBell() {
+  const d = $('#bellDot'); if (d) d.hidden = !unread;
+  const p = $('#bellPop'); if (!p) return;
+  p.innerHTML = `<div class="pop-head"><b>Notifications</b>${events.length ? '<button class="link" id="bellClear">Clear all</button>' : ''}</div>` +
+    (events.length ? `<ul>${events.map(e => `<li class="${e.rose ? 'rose' : ''}"><i></i><div><b>${esc(e.title)}</b>${e.msg ? `<span>${esc(e.msg)}</span>` : ''}<small>${ago(e.time)}</small></div></li>`).join('')}</ul>` : empty('pulse', 'Nothing yet', 'Detections, load tests and API status changes show up here.', 34));
+  const c = $('#bellClear'); if (c) c.onclick = e => { e.stopPropagation(); events = []; store.set('events', events); paintBell(); };
+}
+$('#bellBtn').onclick = e => { e.stopPropagation(); const p = $('#bellPop'); p.classList.toggle('show'); if (p.classList.contains('show')) { unread = 0; store.set('unread', 0); paintBell(); } };
+document.addEventListener('click', e => { if (!e.target.closest('.bell-wrap')) $('#bellPop').classList.remove('show'); });
+
+/* Tooltips for [data-tip] elements, drawn in the shared #tip so cards never clip them */
+document.addEventListener('mouseover', e => {
+  const el = e.target.closest('[data-tip]'), tip = $('#tip'); if (!el) return;
+  tip.innerHTML = `<span style="color:#fff">${esc(el.dataset.tip)}</span>`; tip.classList.add('show', 'up');
+  const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+  tip.style.top = (r.top - h - 8 < 8 ? r.bottom + 8 : r.top - h - 8) + 'px';
+});
+document.addEventListener('mouseout', e => { if (e.target.closest('[data-tip]')) $('#tip').classList.remove('show', 'up'); });
+const info = t => `<i class="info" data-tip="${esc(t)}">i</i>`;
 
 /* ================= Count-up ================= */
 function countUps(root = document) {
@@ -523,9 +651,11 @@ function paintStatus() {
   t1.textContent = S.online === null ? 'Checking' : S.online ? 'Operational' : 'Unreachable';
   $('#sideText').textContent = S.online === null ? 'Checking API' : S.online ? 'API operational' : 'API unreachable';
   $('#sideSub').textContent = S.online ? `${S.status.model} · ${S.status.instance}` : cfg.api;
+  $('#sysAlert').classList.toggle('show', S.online === false);
   const atk = runs.reduce((a, r) => a + r.attacks, 0), b = $('#navCount');
   if (b) { b.hidden = !atk; b.textContent = atk > 999 ? '999+' : atk; }
 }
+$('#sysRetry').onclick = () => { $('#sysRetry').textContent = 'Checking'; poll().then(() => $('#sysRetry').textContent = 'Retry now'); };
 $('#envBadge').textContent = ['localhost', '127.0.0.1', ''].includes(location.hostname) ? 'Local' : 'Cloud';
 $('#kbd').textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K';
 
@@ -546,23 +676,36 @@ const PAGES = [
     if (grp && grp !== last) { h += `<div class="nav-label">${grp}</div>`; last = grp; }
     h += `<a href="#/${id}" data-page="${id}">${I(ic)}${name}${id === 'history' ? '<span class="count" id="navCount" hidden></span>' : ''}</a>`;
   });
-  $('#nav').innerHTML = h;
+  $('#nav').innerHTML = '<span class="nav-ind" id="navInd"></span>' + h;
+  const B = [['overview', 'Overview', 'grid'], ['analyze', 'Analyze', 'shield'], ['load-balancer', 'Balancer', 'split'], ['models', 'Models', 'layers'], ['monitoring', 'Monitor', 'pulse']];
+  $('#bnav').insertAdjacentHTML('beforeend', B.map(([id, n, ic]) => `<a href="#/${id}" data-page="${id}">${I(ic)}<span>${n}</span></a>`).join('') + `<button id="bMore" aria-label="More">${I('grid')}</button>`);
+  $('#bMore').onclick = () => openPalette();
 })();
+function morphNav() {
+  const p = page(), a = document.querySelector(`#nav a[data-page="${p}"]`), ind = $('#navInd');
+  if (a && ind) { ind.style.top = a.offsetTop + 'px'; ind.style.height = a.offsetHeight + 'px'; ind.classList.add('on'); }
+  document.querySelectorAll('#bnav a').forEach(x => x.classList.toggle('active', x.dataset.page === p));
+  const b = document.querySelector(`#bnav a[data-page="${p}"]`), bi = $('#bInd');
+  const place = () => { if (b && bi && b.offsetWidth) { bi.style.left = b.offsetLeft + 'px'; bi.style.width = b.offsetWidth + 'px'; bi.style.opacity = 1; } else if (bi) bi.style.opacity = 0; };
+  setTimeout(place, 20); setTimeout(place, 200); setTimeout(place, 420);
+}
+window.addEventListener('resize', () => morphNav());
 const page = () => { const p = location.hash.replace('#/', ''); return PAGES.some(x => x[0] === p) ? p : 'overview'; };
 function render() {
   const p = page(), meta = PAGES.find(x => x[0] === p);
   document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('active', a.dataset.page === p));
+  morphNav();
   $('#crumb').textContent = meta[1]; document.title = meta[1] + ' | Cloud IDS Console';
-  MAP.detach();
+  MAP.detach(); PARTS.detach();
   const v = $('#view'); v.innerHTML = VIEW[p](); v.classList.remove('view-enter'); void v.offsetWidth; v.classList.add('view-enter');
   (AFTER[p] || (() => {}))(); countUps(v); grow(v);
 }
 window.addEventListener('hashchange', () => { closeDrawer(); render(); window.scrollTo(0, 0); });
 
 const head = (eyebrow, title, desc, actions = '') => `<div class="page-head"><div><div class="eyebrow">${eyebrow}</div><h1>${title}</h1><p>${desc}</p></div><div class="actions">${actions}</div></div>`;
-function kpi({ label, icon, value, count, suffix = '', dec = 0, sub = '', alert = false, spark = null }) {
+function kpi({ label, icon, value, count, suffix = '', dec = 0, sub = '', alert = false, spark = null, tip = '' }) {
   const val = count !== undefined ? `<b data-count="${count}" data-suffix="${suffix}" data-dec="${dec}">0${suffix}</b>` : `<b>${value}</b>`;
-  return `<div class="card kpi lift ${alert ? 'alert' : ''} ${spark && spark.length > 1 ? 'has-spark' : ''}"><div class="k-top"><small>${label}</small><span class="k-ico">${I(icon)}</span></div>${val}<span class="k-sub">${sub}</span>${spark ? sparkSvg(spark, alert) : ''}</div>`;
+  return `<div class="card kpi lift ${alert ? 'alert' : ''} ${spark && spark.length > 1 ? 'has-spark' : ''}"><div class="k-top"><small>${label}${tip ? info(tip) : ''}</small><span class="k-ico">${I(icon)}</span></div>${val}<span class="k-sub">${sub}</span>${spark ? sparkSvg(spark, alert) : ''}</div>`;
 }
 function sparkSvg(v, rose) {
   if (!v || v.length < 2) return '';
@@ -664,12 +807,42 @@ const MAP = (() => {
       layout(); resize(); window.addEventListener('resize', resize);
       cv.addEventListener('mousemove', onMove); cv.addEventListener('mouseleave', () => { hover = null; $('#tip').classList.remove('show'); });
       cv.addEventListener('click', () => { if (hover && hover.rep) location.hash = '#/load-balancer'; else if (hover && hover.id === 'prom') location.hash = '#/monitoring'; });
-      if (!reduce) { draw(); ambient = setInterval(() => spawn(false, Math.random() < .14), 520); } else draw();
+      if (!reduce) { draw(); if (prefs.ambient) ambient = setInterval(() => spawn(false, Math.random() < .14), 520); } else draw();
     },
     detach() { cancelAnimationFrame(raf); clearInterval(ambient); window.removeEventListener('resize', resize); if (cv) cv.remove(); cv = null; pk = []; bursts = []; $('#tip').classList.remove('show'); },
     setReplicas(n) { nReps = n; if (cv) layout(); },
     ping(attack) { if (cv) spawn(true, attack); },
     burst(nNormal, nAtk) { if (!cv) return; const total = Math.min(40, nNormal + nAtk), a = Math.round(total * (nAtk / Math.max(1, nNormal + nAtk))); for (let i = 0; i < total; i++) setTimeout(() => spawn(true, i < a), i * 70); }
+  };
+})();
+
+/* ================= Hero particles ================= */
+const PARTS = (() => {
+  let cv, ctx, W, H, pts = [], raf, mouse = null, host;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function size() { const r = host.getBoundingClientRect(), d = devicePixelRatio || 1; W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0);
+    const n = Math.round(Math.min(90, W * H / 9000)); pts = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - .5) * .25, vy: (Math.random() - .5) * .25, r: Math.random() * 1.4 + .6 })); }
+  function frame() {
+    ctx.clearRect(0, 0, W, H);
+    for (const p of pts) {
+      if (mouse) { const dx = p.x - mouse.x, dy = p.y - mouse.y, d = Math.hypot(dx, dy); if (d < 120 && d > 0) { p.vx += dx / d * .03; p.vy += dy / d * .03; } }
+      p.vx *= .99; p.vy *= .99; p.x += p.vx + (Math.random() - .5) * .02; p.y += p.vy + (Math.random() - .5) * .02;
+      if (p.x < 0 || p.x > W) p.vx *= -1; if (p.y < 0 || p.y > H) p.vy *= -1;
+      p.x = Math.max(0, Math.min(W, p.x)); p.y = Math.max(0, Math.min(H, p.y));
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,.38)'; ctx.fill();
+    }
+    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+      const a = pts[i], b = pts[j], d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (d < 105) { ctx.strokeStyle = `rgba(255,255,255,${(1 - d / 105) * .13})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+    }
+    if (mouse) for (const p of pts) { const d = Math.hypot(p.x - mouse.x, p.y - mouse.y); if (d < 170) { ctx.strokeStyle = `rgba(${COL.a},${(1 - d / 170) * .45})`; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(mouse.x, mouse.y); ctx.stroke(); } }
+    raf = requestAnimationFrame(frame);
+  }
+  const move = e => { const r = host.getBoundingClientRect(); mouse = { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  const leave = () => { mouse = null; };
+  return {
+    attach(el) { if (!prefs.particles || reduce) return; host = el; cv = document.createElement('canvas'); cv.className = 'particles'; el.prepend(cv); ctx = cv.getContext('2d'); size(); addEventListener('resize', size); el.addEventListener('mousemove', move); el.addEventListener('mouseleave', leave); frame(); },
+    detach() { cancelAnimationFrame(raf); removeEventListener('resize', size); if (host) { host.removeEventListener('mousemove', move); host.removeEventListener('mouseleave', leave); } if (cv) cv.remove(); cv = null; host = null; mouse = null; }
   };
 })();
 
@@ -696,13 +869,13 @@ VIEW.overview = () => {
         <p>A hybrid CNN-LSTM classifies network traffic as normal or as a DoS, Probe, R2L or U2R attack. Requests are spread across Docker containers by Nginx.</p>
         <div class="actions"><a class="btn btn-rose" href="#/analyze">${I('shield')}Analyze traffic</a><a class="btn btn-glass" href="#/load-balancer">${I('zap')}Run load test</a></div>
       </div>
-      <div class="hero-map" id="heroMap"><div class="map-caption"><span>Request</span><span class="r">Attack, blocked</span><span style="opacity:.8">Bright dots are requests made from this console</span></div></div>
+      <div class="hero-map" id="heroMap"><div class="map-caption"><span>Request</span><span class="r">Attack, blocked</span><span style="opacity:.8">${prefs.ambient ? 'Bright dots are requests made from this console' : 'Showing requests made from this console'}</span></div></div>
     </section>
     <div class="grid g4 mt" id="kpis">
       ${kpi({ label: 'API status', icon: 'server', value: on === null ? '<span class="skeleton">Checking</span>' : on ? 'Online' : 'Offline', sub: on && s._ms ? `${Math.round(s._ms)} ms last response` : cfg.api, alert: on === false, spark: lat })}
       ${kpi({ label: 'Active model', icon: 'cpu', value: s ? esc(s.model) : '-', sub: s ? (s.model === 'cnn-lstm' ? 'Hybrid CNN-LSTM' : 'Placeholder until training is done') : 'Waiting for API' })}
-      ${kpi({ label: 'Replicas', icon: 'box', count: S.replicas.length, sub: 'Containers seen behind Nginx' })}
-      ${kpi({ label: 'Attacks detected', icon: 'alert', count: tot.a, sub: `${fmt(tot.r)} records analyzed`, alert: tot.a > 0, spark: runs.slice(0, 20).reverse().map(r => r.attacks) })}
+      ${kpi({ label: 'Replicas', icon: 'box', count: S.replicas.length, sub: 'Containers seen behind Nginx', tip: 'API containers that answered when the console sent a quick burst of requests through Nginx.' })}
+      ${kpi({ label: 'Attacks detected', icon: 'alert', count: tot.a, sub: `${fmt(tot.r)} records analyzed`, alert: tot.a > 0, tip: 'Records labelled as an attack across every analysis run from this browser.', spark: runs.slice(0, 20).reverse().map(r => r.attacks) })}
     </div>
     <div class="grid mt" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)">
       <div class="card">
@@ -721,11 +894,21 @@ VIEW.overview = () => {
       <div class="grid" style="grid-template-columns:repeat(5,minmax(0,1fr));gap:0" id="health">
         ${svc.map(([ic, n, d, [k, t]]) => `<div class="list-row" style="flex-direction:column;align-items:flex-start;border-bottom:0;border-right:1px solid var(--v05)"><div class="l"><span class="l-ico">${I(ic)}</span><div><b>${n}</b><small>${d}</small></div></div>${statusCell(k, t)}</div>`).join('')}
       </div>
+    </div>
+    <div class="card mt acc">
+      <div class="card-head"><h2>How it works</h2><span class="sub">From a request to a prediction</span></div>
+      ${[
+        ['Traffic arrives', 'Network traffic records are sent as a CSV file or a JSON list, from this console or with curl. They reach Nginx on port 80.'],
+        ['Nginx balances the load', 'Nginx forwards each request to the next API container in turn (round-robin). Running <span class="code">docker compose up -d --scale api=3</span> adds a container and spreads the load further.'],
+        ['The CNN-LSTM classifies each record', 'Convolution layers find patterns across the features of a record. LSTM layers then model how those features relate in sequence. The output is a label (normal, DoS, Probe, R2L or U2R) and a confidence score.'],
+        ['Results are stored and monitored', 'Every prediction is logged to an AWS S3 bucket. Prometheus scrapes each container\'s <span class="code">/metrics</span> endpoint, and Grafana turns that into a live dashboard.'],
+        ['Changes deploy automatically', 'A push to main runs the tests in GitHub Actions, builds the Docker image, pushes it to GitHub Container Registry and redeploys it on the Oracle Cloud VM.'],
+      ].map(([t, b], i) => `<details ${i === 0 ? 'open' : ''}><summary><span class="num">${i + 1}</span>${t}<svg class="i chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary><div class="acc-body">${b}</div></details>`).join('')}
     </div>`;
 };
 AFTER.overview = () => {
   splitHeadline($('#heroH'));
-  MAP.setReplicas(S.replicas.length || 2); MAP.attach($('#heroMap'));
+  MAP.setReplicas(S.replicas.length || 2); MAP.attach($('#heroMap')); PARTS.attach($('.hero'));
   animateDonuts();
   if (S.online) probeReplicas().then(() => { const k = $('#kpis'); if (k && page() === 'overview') { const el = k.children[2].querySelector('b'); el.dataset.count = S.replicas.length; countUps(k.children[2]); } });
 };
@@ -775,7 +958,7 @@ function resultView() {
   return `<div class="grid g4">
       ${kpi({ label: 'Records', icon: 'file', count: n })}
       ${kpi({ label: 'Attacks', icon: 'alert', count: atk, sub: n ? pct(atk / n) + ' of records' : '', alert: atk > 0 })}
-      ${kpi({ label: 'Avg confidence', icon: 'target', count: +(avgConf * 100).toFixed(1), dec: 1, suffix: '%' })}
+      ${kpi({ label: 'Avg confidence', icon: 'target', count: +(avgConf * 100).toFixed(1), dec: 1, suffix: '%', tip: 'Average of the model\'s confidence across every record in this request.' })}
       ${kpi({ label: 'Served by', icon: 'box', value: `<span class="mono" style="font-size:15px">${esc(r.instance)}</span>`, sub: esc(r.model) + ' · ' + Math.round(r._ms || 0) + ' ms' })}
     </div>
     <div class="card mt"><div class="card-head"><h2>By label</h2><span class="sub">Click a record below for details</span></div><div class="card-body">${donut(lab.map(([l, v], i) => ({ l, v, c: cols[i] })), pct(atk / (n || 1), 0), 'attacks')}</div></div>
@@ -987,6 +1170,7 @@ AFTER.deployments = () => { if (!S.gh && !S.ghLoading) loadRuns(false); };
 const NICE = { cnn_lstm: 'CNN-LSTM', cnn: 'CNN', lstm: 'LSTM', dnn: 'DNN', svm: 'SVM', random_forest: 'Random Forest', rf: 'Random Forest', naive_bayes: 'Naive Bayes', nb: 'Naive Bayes' };
 const DL = new Set(['cnn_lstm', 'cnn', 'lstm', 'dnn']);
 const METRICS = [['accuracy', 'Accuracy'], ['precision', 'Precision'], ['recall', 'Recall'], ['f1_score', 'F1-score'], ['roc_auc', 'ROC-AUC']];
+const MTIP = { accuracy: 'Share of all test records the model labelled correctly.', precision: 'Of the records flagged as attacks, the share that really were attacks.', recall: 'Of the real attacks, the share the model caught.', f1_score: 'Balance of precision and recall in one number.', roc_auc: 'How well the model separates normal traffic from attacks across all thresholds. 1.0 is perfect.' };
 const nice = m => NICE[m] || cap(m);
 VIEW.models = () => {
   const r = S.results;
@@ -1018,13 +1202,14 @@ function modelsView() {
       ${kpi({ label: 'Best ' + METRICS.find(x => x[0] === m)[1], icon: 'zap', count: top ? +(top[m] * 100).toFixed(2) : 0, dec: 2, suffix: '%' })}
       ${kpi({ label: 'Lead over runner-up', icon: 'pulse', value: sorted.length > 1 ? '+' + ((sorted[0][m] - sorted[1][m]) * 100).toFixed(2) + ' pts' : '-', sub: sorted.length > 1 ? 'vs ' + esc(nice(sorted[1].model)) : '' })}
     </div>
+    <div class="mcards mt">${sorted.map((x, i) => `<div class="card lift mcard ${i === 0 ? 'top' : ''}"><div class="radial" data-val="${(x[m] * 100).toFixed(1)}"><span>${pct(x[m], 1)}</span></div><div><b>${esc(nice(x.model))}</b><div style="margin-top:6px"><span class="badge ${DL.has(x.model) ? 'solid' : ''}">${DL.has(x.model) ? 'Deep learning' : 'Classical ML'}</span></div></div><small>${METRICS.filter(([k]) => k !== m && typeof x[k] === 'number').slice(0, 2).map(([k, l]) => `${l} ${pct(x[k], 1)}`).join(' · ')}</small></div>`).join('')}</div>
     <div class="grid mt" style="grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)">
-      <div class="card"><div class="card-head"><h2>Comparison</h2><div class="seg" id="metricSeg">${METRICS.map(([k, l]) => `<button data-m="${k}" class="${k === m ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+      <div class="card"><div class="card-head"><h2>Comparison ${info(MTIP[m])}</h2><div class="seg" id="metricSeg">${METRICS.map(([k, l]) => `<button data-m="${k}" class="${k === m ? 'on' : ''}">${l}</button>`).join('')}</div></div>
         <div class="card-body">${sorted.map((x, i) => `<div class="hbar ${i === 0 ? 'hl' : ''}"><span>${esc(nice(x.model))}</span><div class="track"><i data-w="${(x[m] - floor) / (1 - floor) * 100}"></i></div><b>${pct(x[m], 2)}</b></div>`).join('') || empty('layers', 'No model reports this metric', '', 20)}
         <div style="color:var(--text-3);font-size:12px;margin-top:4px">Axis starts at ${pct(floor, 0)} so small differences are visible.</div></div></div>
       <div class="card"><div class="card-head"><h2>All metrics</h2><span class="sub">Best F1 highlighted</span></div><div class="card-body">${radar(r)}</div></div>
     </div>
-    <div class="card mt"><div class="table-wrap"><table><thead><tr><th>Model</th><th>Type</th>${METRICS.map(([, l]) => `<th class="num">${l}</th>`).join('')}<th class="num">Train time</th></tr></thead><tbody>
+    <div class="card mt"><div class="table-wrap"><table><thead><tr><th>Model</th><th>Type</th>${METRICS.map(([k, l]) => `<th class="num">${l}${info(MTIP[k])}</th>`).join('')}<th class="num">Train time</th></tr></thead><tbody>
       ${r.map((x, i) => `<tr class="stagger" style="--d:${i}"><td><b style="font-weight:700">${esc(nice(x.model))}</b></td><td><span class="badge ${DL.has(x.model) ? 'solid' : ''}">${DL.has(x.model) ? 'Deep learning' : 'Classical ML'}</span></td>
         ${METRICS.map(([k]) => `<td class="num ${x[k] === best[k] ? 'best' : ''}">${typeof x[k] === 'number' ? pct(x[k], 2) : '-'}</td>`).join('')}<td class="num">${x.train_seconds ? x.train_seconds + ' s' : '-'}</td></tr>`).join('')}
     </tbody></table></div></div>`;
@@ -1047,6 +1232,7 @@ async function loadResults(force) {
 AFTER.models = () => {
   if (S.results === null) loadResults(false);
   document.querySelectorAll('#metricSeg button').forEach(b => b.onclick = () => { S.metric = b.dataset.m; render(); });
+  requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('.radial[data-val]').forEach(r => r.style.setProperty('--val', r.dataset.val))));
   document.querySelectorAll('.gallery figure').forEach(f => f.onclick = () => { $('#lbImg').src = f.dataset.src; $('#lightbox').classList.add('show'); });
   const ri = $('#resIn'); if (ri) ri.onchange = async e => {
     for (const f of e.target.files) { try { const d = JSON.parse(await f.text()); d.model = d.model || f.name.replace(/^results_|\.json$/g, ''); S.uploaded = [...S.uploaded.filter(u => u.model !== d.model), d]; } catch (err) { toast('Could not read ' + f.name, 'The file is not valid JSON.', true); } }
@@ -1072,7 +1258,7 @@ function refreshMonitoring() {
   const L = S.latency, ms = L.map(x => x.ms).sort((a, b) => a - b), q = p => ms.length ? Math.round(ms[Math.min(ms.length - 1, Math.floor(p * ms.length))]) : 0;
   const k = $('#monK'); if (!k) return;
   const first = !k.children.length;
-  k.innerHTML = kpi({ label: 'Median response', icon: 'pulse', value: ms.length ? q(.5) + ' ms' : '-', sub: 'p50 of health checks' }) + kpi({ label: 'p95 response', icon: 'zap', value: ms.length ? q(.95) + ' ms' : '-', sub: 'Slowest 5% of checks', alert: q(.95) > 500 }) + kpi({ label: 'Checks', icon: 'target', value: fmt(L.length), sub: 'Every 5 seconds while open' }) + kpi({ label: 'Containers seen', icon: 'box', value: Object.keys(S.polled).length, sub: 'Across all checks' });
+  k.innerHTML = kpi({ label: 'Median response', icon: 'pulse', value: ms.length ? q(.5) + ' ms' : '-', sub: 'p50 of health checks', tip: 'Half of the health checks were faster than this.' }) + kpi({ label: 'p95 response', icon: 'zap', value: ms.length ? q(.95) + ' ms' : '-', sub: 'Slowest 5% of checks', alert: q(.95) > 500, tip: '95% of checks were faster than this. It shows the slow responses that an average hides.' }) + kpi({ label: 'Checks', icon: 'target', value: fmt(L.length), sub: 'Every 5 seconds while open' }) + kpi({ label: 'Containers seen', icon: 'box', value: Object.keys(S.polled).length, sub: 'Across all checks' });
   $('#monSub').textContent = L.length ? `Last ${L.length} checks, in milliseconds` : '';
   $('#monChart').innerHTML = L.length > 1 ? lineChart(L) : empty('pulse', 'Collecting data', 'A point is added every 5 seconds.', 40);
   const reps = Object.entries(S.polled).sort((a, b) => b[1] - a[1]), mx = Math.max(1, ...reps.map(r => r[1]));
@@ -1103,6 +1289,9 @@ VIEW.settings = () => head('Observability', 'Settings', 'Appearance and connecti
       <div class="t-prev" style="background:${g}"><div class="t-side" style="background:${b}"></div><div class="t-main"><div class="t-hero" style="background:${b}"><i style="background:${a}"></i></div><div class="t-row"><i style="background:#fff"></i><i style="background:#fff"></i><i style="background:#fff;box-shadow:inset 0 -3px 0 ${a}"></i></div></div></div>
       <div class="t-meta"><b>${name}</b><small>${desc}</small><div class="t-sw"><i style="background:${b}"></i><i style="background:${g};box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)"></i><i style="background:${a}"></i></div></div></button>`; }).join('')}
   </div></div></div>
+  <div class="card mt" style="max-width:980px"><div class="card-head"><h2>Preferences</h2></div><div class="card-body">
+    ${[['particles', 'Background particles', 'Interactive particle network behind the overview header.'], ['ambient', 'Ambient traffic on the map', 'Show background traffic on the overview map. When off, only real requests appear.'], ['popups', 'Pop-up notifications', 'Show a pop-up for each event. Events are always kept in the notification centre.']].map(([k, t, d]) => `<label class="pref"><div><b>${t}</b><small>${d}</small></div><input type="checkbox" class="toggle" data-pref="${k}" ${prefs[k] ? 'checked' : ''}></label>`).join('')}
+  </div></div>
   <div class="card mt" style="max-width:980px"><div class="card-head"><h2>Connections</h2></div><div class="card-body">
     <label class="field"><span>API base URL</span><input type="text" id="cApi" value="${esc(cfg.api)}"><small>Default <span class="code">/api</span> works when the console is served by Nginx.</small></label>
     <label class="field"><span>Results folder URL</span><input type="text" id="cRes" value="${esc(cfg.results)}"><small>Nginx serves the repository's <span class="code">results/</span> folder here.</small></label>
@@ -1112,6 +1301,7 @@ VIEW.settings = () => head('Observability', 'Settings', 'Appearance and connecti
   </div></div>`;
 AFTER.settings = () => {
   document.querySelectorAll('.theme').forEach(b => b.onclick = () => setTheme(b.dataset.t));
+  document.querySelectorAll('.toggle[data-pref]').forEach(t => t.onchange = () => { prefs[t.dataset.pref] = t.checked; store.set('prefs', prefs); toast('Preference saved', t.closest('.pref').querySelector('b').textContent + (t.checked ? ' on' : ' off')); });
   $('#saveCfg').onclick = () => {
     cfg = { api: $('#cApi').value.trim() || DEFAULTS.api, results: ($('#cRes').value.trim() || DEFAULTS.results).replace(/\/?$/, '/'), repo: $('#cRepo').value.trim() || DEFAULTS.repo, grafana: $('#cGraf').value.trim() || DEFAULTS.grafana, prometheus: $('#cProm').value.trim() || DEFAULTS.prometheus };
     store.set('cfg', cfg); S.gh = null; S.results = null; S.schema = []; toast('Settings saved'); poll();
@@ -1126,6 +1316,7 @@ const CMDS = () => [
   { t: 'Refresh API status', ic: 'refresh', k: 'Action', go: () => { poll(); toast('Checking API'); } },
   { t: 'Export last results as CSV', ic: 'down', k: 'Action', go: () => S.last ? exportCsv() : toast('No results to export', 'Run a detection first.', true) },
   ...THEMES.map(([id, name]) => ({ t: 'Theme: ' + name, ic: 'sliders', k: 'Theme', go: () => setTheme(id) })),
+  { t: 'Show notifications', ic: 'pulse', k: 'Action', go: () => setTimeout(() => $('#bellBtn').click(), 10) },
   { t: 'Open Grafana', ic: 'ext', k: 'Link', go: () => window.open(cfg.grafana, '_blank') },
   { t: 'Open GitHub Actions', ic: 'ext', k: 'Link', go: () => window.open(`https://github.com/${cfg.repo}/actions`, '_blank') },
 ];
@@ -1151,6 +1342,7 @@ document.addEventListener('keydown', e => {
 });
 
 /* ================= Start ================= */
+paintBell();
 render();
 poll().then(() => { if (S.online) probeReplicas().then(() => { if (page() === 'overview') { const k = $('#kpis'); if (k) { const b = k.children[2].querySelector('b'); b.dataset.count = S.replicas.length; countUps(k.children[2]); } } }); });
 setInterval(poll, 5000);

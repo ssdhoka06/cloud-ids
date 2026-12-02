@@ -43,6 +43,12 @@ SCHEMA_PATH = Path(os.getenv("FEATURE_SCHEMA", str(ROOT / "data" / "feature_sche
 MAX_ROWS = int(os.getenv("MAX_ROWS", "10000"))
 NORMAL_LABELS = {"normal", "benign"}
 
+try:  # class names from Person 1's preprocessing, same order as the model output
+    from data.preprocess import load_classes
+    CLASSES = load_classes()
+except Exception:
+    CLASSES = ["normal", "dos", "probe", "r2l", "u2r"]
+
 
 def load_schema() -> list[str]:
     """Read the input column list from feature_schema.json. Empty list means no check."""
@@ -71,7 +77,7 @@ def _dummy_predict(df: pd.DataFrame) -> list[dict]:
     """Stand-in until Person 2's model is ready. Returns random labels."""
     rng = np.random.default_rng()
     confidences = rng.uniform(0.5, 1.0, len(df))
-    labels = np.where(rng.random(len(df)) < 0.3, "attack", "normal")
+    labels = rng.choice(CLASSES, size=len(df), p=[0.6, 0.2, 0.1, 0.07, 0.03])
     return [{"label": str(l), "confidence": float(c)} for l, c in zip(labels, confidences)]
 
 
@@ -207,5 +213,6 @@ def status() -> dict:
         "features": len(FEATURES),
         "s3_logging": bool(log_to_s3 is not None and os.getenv("S3_BUCKET")),
         "max_rows": MAX_ROWS,
+        "classes": CLASSES,
         "version": app.version,
     }

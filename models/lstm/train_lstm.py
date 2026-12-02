@@ -1,17 +1,24 @@
 """Standalone LSTM for the cloud IDS. Owner: Person 3.
 
-Input from Person 1 (data/processed/):
+Treats each record as a sequence of 122 encoded features, read one step at a time,
+so the LSTM learns dependencies between features that are far apart in the record.
+Same data, class weights, metric keys and plot names as models/cnn/train_cnn.py, so the
+two models can be compared fairly.
+
+Input (data/processed/, written by data/preprocess.py):
   X_train.npy, y_train.npy, X_val.npy, y_val.npy, X_test.npy, y_test.npy
-  label_classes.json   list of class names, where list index = encoded label
+  label_classes.json    class names, list index = integer label
+  class_weights.json    smoothed inverse frequency weights for the rare classes
 
 Usage
-  python models/lstm/train_lstm.py --demo --epochs 3   # random data, quick test
-  python models/lstm/train_lstm.py                     # real data
+  python models/lstm/train_lstm.py --demo --epochs 3    # random data, quick check
+  python models/lstm/train_lstm.py                      # real data
+  python models/lstm/train_lstm.py --upload             # also push model + results to S3
 
 Output
   saved_models/lstm.keras
-  results/results_lstm.json      (used by Person 4 for the comparison chart)
-  results/plots/lstm_*.png
+  results/results_lstm.json
+  results/plots/lstm_confusion_matrix.png, lstm_training_curves.png, lstm_roc_curve.png
 """
 import argparse
 import json
@@ -28,32 +35,35 @@ DATA_DIR = ROOT / "data" / "processed"
 MODEL_DIR = ROOT / "saved_models"
 RESULTS_DIR = ROOT / "results"
 PLOTS_DIR = RESULTS_DIR / "plots"
+SEED = 42
 
 
 def load_data(demo: bool):
+    """Returns X_train, y_train, X_val, y_val, X_test, y_test, classes, class_weight."""
     if demo:
-        rng = np.random.default_rng(42)
-        n_features = 41
+        rng = np.random.default_rng(SEED)
         classes = ["normal", "dos", "probe", "r2l", "u2r"]
 
         def make(n):
             y = rng.integers(0, len(classes), n)
-            X = rng.normal(size=(n, n_features)).astype("float32")
+            X = rng.normal(size=(n, 122)).astype("float32")
             X[:, :5] += y[:, None]  # give the random data a learnable pattern
             return X, y
 
-        return (*make(4000), *make(1000), *make(1000), classes)
+        return (*make(4000), *make(1000), *make(1000), classes, None)
 
     names = ["X_train", "y_train", "X_val", "y_val", "X_test", "y_test"]
     missing = [n for n in names if not (DATA_DIR / f"{n}.npy").exists()]
     if missing or not (DATA_DIR / "label_classes.json").exists():
         raise SystemExit(
             f"Processed data not found in {DATA_DIR}. Missing: {missing or ['label_classes.json']}.\n"
-            "Ask Person 1 for the processed files, or run with --demo."
+            "Run `python data/preprocess.py`, or `python data/s3_utils.py pull-data`, or use --demo."
         )
     arrays = [np.load(DATA_DIR / f"{n}.npy", allow_pickle=False) for n in names]
     classes = json.loads((DATA_DIR / "label_classes.json").read_text())
-    return (*arrays, classes)
+    weights_file = DATA_DIR / "class_weights.json"
+    weights = {int(k): v for k, v in json.loads(weights_file.read_text()).items()} if weights_file.exists() else None
+    return (*arrays, classes, weights)
 
 
 def build_model(n_features: int, n_classes: int):
@@ -79,24 +89,26 @@ def build_model(n_features: int, n_classes: int):
 
 
 def evaluate_local(model_name, y_true, y_prob, class_names, train_seconds):
-    """Used only until Person 2's common/evaluate.py is ready."""
+    """Used only until Person 2's common/evaluate.py exists. Same metric keys as train_cnn.py."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from sklearn.metrics import (ConfusionMatrixDisplay, accuracy_score, classification_report,
-                                 confusion_matrix, precision_recall_fscore_support, roc_auc_score)
+                                 confusion_matrix, precision_recall_fscore_support, roc_auc_score,
+                                 roc_curve)
+    from sklearn.preprocessing import label_binarize
 
     y_pred = y_prob.argmax(axis=1)
     precision, recall, f1, _ = precision_recall_fscore_support(
         y_true, y_pred, average="weighted", zero_division=0)
+    labels = list(range(len(class_names)))
     try:
         if y_prob.shape[1] == 2:
             auc = roc_auc_score(y_true, y_prob[:, 1])
         else:
-            auc = roc_auc_score(y_true, y_prob, multi_class="ovr", average="weighted",
-                                labels=list(range(y_prob.shape[1])))
+            auc = roc_auc_score(y_true, y_prob, multi_class="ovr", average="weighted", labels=labels)
     except ValueError:
-        auc = None  # happens if a class is missing from the test set
+        auc = None  # a class is missing from the test set
 
     metrics = {
         "model": model_name,
@@ -109,13 +121,29 @@ def evaluate_local(model_name, y_true, y_prob, class_names, train_seconds):
         "test_samples": int(len(y_true)),
     }
 
-    labels = list(range(len(class_names)))
     cm = confusion_matrix(y_true, y_pred, labels=labels)
     fig, ax = plt.subplots(figsize=(7, 6))
     ConfusionMatrixDisplay(cm, display_labels=class_names).plot(ax=ax, cmap="Blues", colorbar=False)
     ax.set_title(f"Confusion matrix: {model_name.upper()}")
     fig.tight_layout()
     fig.savefig(PLOTS_DIR / f"{model_name}_confusion_matrix.png", dpi=150)
+    plt.close(fig)
+
+    # One-vs-rest ROC curve per class
+    y_bin = label_binarize(y_true, classes=labels)
+    fig, ax = plt.subplots(figsize=(6, 5))
+    for i, name in enumerate(class_names):
+        if y_bin[:, i].sum() == 0:
+            continue
+        fpr, tpr, _ = roc_curve(y_bin[:, i], y_prob[:, i])
+        ax.plot(fpr, tpr, label=name)
+    ax.plot([0, 1], [0, 1], "k--", linewidth=0.8)
+    ax.set_xlabel("False positive rate")
+    ax.set_ylabel("True positive rate")
+    ax.set_title(f"ROC curve: {model_name.upper()} (one vs rest)")
+    ax.legend()
+    fig.tight_layout()
+    fig.savefig(PLOTS_DIR / f"{model_name}_roc_curve.png", dpi=150)
     plt.close(fig)
 
     print(classification_report(y_true, y_pred, labels=labels, target_names=class_names, zero_division=0))
@@ -145,20 +173,26 @@ def main():
     parser.add_argument("--demo", action="store_true", help="use random data for a quick test")
     parser.add_argument("--epochs", type=int, default=20)
     parser.add_argument("--batch-size", type=int, default=256)
+    parser.add_argument("--no-class-weights", action="store_true",
+                        help="train without the imbalance weights from class_weights.json")
+    parser.add_argument("--upload", action="store_true", help="push the model and results to S3")
     args = parser.parse_args()
 
     import tensorflow as tf
     from tensorflow.keras import callbacks
 
-    tf.random.set_seed(42)
+    tf.keras.utils.set_random_seed(SEED)
     model_name = "lstm_demo" if args.demo else "lstm"
     for d in (MODEL_DIR, RESULTS_DIR, PLOTS_DIR):
         d.mkdir(parents=True, exist_ok=True)
 
-    X_train, y_train, X_val, y_val, X_test, y_test, classes = load_data(args.demo)
+    X_train, y_train, X_val, y_val, X_test, y_test, classes, class_weight = load_data(args.demo)
     n_features = X_train.shape[1]
     X_train, X_val, X_test = (x.reshape(-1, n_features, 1).astype("float32") for x in (X_train, X_val, X_test))
+    if args.no_class_weights:
+        class_weight = None
     print(f"Train {X_train.shape}, val {X_val.shape}, test {X_test.shape}, classes {classes}")
+    print(f"Class weights: {class_weight}")
 
     model = build_model(n_features, len(classes))
     model.summary()
@@ -169,8 +203,9 @@ def main():
         validation_data=(X_val, y_val),
         epochs=args.epochs,
         batch_size=args.batch_size,
+        class_weight=class_weight,
         callbacks=[
-            callbacks.EarlyStopping(monitor="val_loss", patience=3, restore_best_weights=True),
+            callbacks.EarlyStopping(monitor="val_loss", patience=5, restore_best_weights=True),
             callbacks.ReduceLROnPlateau(monitor="val_loss", factor=0.5, patience=2),
         ],
         verbose=2,
@@ -191,6 +226,12 @@ def main():
 
     print(f"\nSaved model to {model_path}")
     print(json.dumps(metrics, indent=2))
+
+    if args.upload and not args.demo:
+        from data.s3_utils import upload_file, upload_model
+        prefix = upload_model("lstm", model_path)
+        upload_file(RESULTS_DIR / f"results_{model_name}.json", f"{prefix}/results_{model_name}.json")
+        print(f"Uploaded to s3://<bucket>/{prefix}/")
 
 
 if __name__ == "__main__":
