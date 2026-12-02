@@ -254,3 +254,6 @@ monitoring/prometheus-data/
 *.pem
 *.key
 credentials.json
+
+# Website demo sample
+!website/assets/demo_traffic.csv
