@@ -254,3 +254,7 @@ monitoring/prometheus-data/
 *.pem
 *.key
 credentials.json
+
+# Demo runs on random data
+results/*_demo*.json
+results/plots/*_demo*
