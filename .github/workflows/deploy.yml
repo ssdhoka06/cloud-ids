@@ -32,5 +32,121 @@ jobs:
           # exit code 5 means no tests were found yet, which is fine early on
           python -m pytest api data -q || [ $? -eq 5 ]
 
-  # Person 4 adds the build and deploy job here:
-  # build Docker image -> push to GHCR -> SSH into Oracle VM -> docker compose pull && up -d
+  build-and-push:
+    # Build the API image and publish it to GitHub Container Registry. Only on pushes to main.
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Work out the image name
+        id: meta
+        # GHCR names must be lowercase
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}-api" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push (ARM64 to match the Oracle Ampere VM)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/arm64
+          push: true
+          tags: |
+            ${{ steps.meta.outputs.image }}:latest
+            ${{ steps.meta.outputs.image }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    # Redeploy on the Oracle Cloud VM over SSH. Needs the secrets listed in deploy/oracle/README.md.
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency: deploy-production
+    steps:
+      - name: Check out code (for the compose files)
+        uses: actions/checkout@v4
+
+      - name: Check that the deployment secrets exist
+        env:
+          HOST: ${{ secrets.ORACLE_HOST }}
+          KEY: ${{ secrets.ORACLE_SSH_KEY }}
+        run: |
+          if [ -z "$HOST" ] || [ -z "$KEY" ]; then
+            echo "::error::ORACLE_HOST and ORACLE_SSH_KEY secrets are not set. See deploy/oracle/README.md"
+            exit 1
+          fi
+
+      - name: Copy compose and config files to the VM
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.ORACLE_HOST }}
+          username: ${{ secrets.ORACLE_USER }}
+          key: ${{ secrets.ORACLE_SSH_KEY }}
+          source: "docker-compose.yml,docker-compose.prod.yml,deploy/nginx,frontend,monitoring/prometheus.yml,results"
+          target: "~/cloud-ids"
+          overwrite: true
+
+      - name: Pull the new image and restart
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          API_IMAGE: ${{ needs.build-and-push.outputs.image }}:${{ github.sha }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          S3_BUCKET: ${{ secrets.S3_BUCKET }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: ${{ secrets.AWS_DEFAULT_REGION }}
+        with:
+          host: ${{ secrets.ORACLE_HOST }}
+          username: ${{ secrets.ORACLE_USER }}
+          key: ${{ secrets.ORACLE_SSH_KEY }}
+          envs: API_IMAGE,GHCR_USER,GHCR_TOKEN,S3_BUCKET,AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_DEFAULT_REGION
+          script_stop: true
+          script: |
+            cd ~/cloud-ids
+            # Secrets live only in this shell session and a root-readable .env, never in git
+            umask 077
+            printf 'API_IMAGE=%s
+S3_BUCKET=%s
+AWS_ACCESS_KEY_ID=%s
+AWS_SECRET_ACCESS_KEY=%s
+AWS_DEFAULT_REGION=%s
+'               "$API_IMAGE" "$S3_BUCKET" "$AWS_ACCESS_KEY_ID" "$AWS_SECRET_ACCESS_KEY" "${AWS_DEFAULT_REGION:-ap-south-1}" > .env
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+            COMPOSE="docker compose -f docker-compose.yml -f docker-compose.prod.yml"
+            $COMPOSE pull api
+            # Fetch the newest model from S3 if a bucket is configured
+            mkdir -p saved_models && chmod 777 saved_models
+            if [ -n "$S3_BUCKET" ]; then
+              docker run --rm --env-file .env -v "$PWD/saved_models:/app/saved_models" "$API_IMAGE"                 python data/s3_utils.py pull-model cnn_lstm /app/saved_models || echo "Model pull failed, using existing files"
+            fi
+            $COMPOSE up -d --no-build --remove-orphans --scale api=2
+            docker logout ghcr.io
+            docker image prune -f
+
+      - name: Smoke test the public URL
+        env:
+          HOST: ${{ secrets.ORACLE_HOST }}
+        run: |
+          for i in $(seq 1 12); do
+            if curl -fsS --max-time 10 "http://$HOST/api/health"; then echo; echo "Deployment is healthy"; exit 0; fi
+            echo "Waiting for the service ($i/12)..."; sleep 10
+          done
+          echo "::error::Health check failed after deployment"; exit 1

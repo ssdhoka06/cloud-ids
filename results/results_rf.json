@@ -1,0 +1,10 @@
+{
+  "model": "rf",
+  "accuracy": 0.7385,
+  "precision": 0.8005,
+  "recall": 0.7385,
+  "f1_score": 0.6911,
+  "roc_auc": 0.9455,
+  "train_seconds": 9.5,
+  "test_samples": 22544
+}
