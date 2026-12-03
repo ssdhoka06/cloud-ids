@@ -188,11 +188,15 @@
     const jobState = (name) => { const j = jobs && jobs.find((x) => x.name === name); return !j ? "" : j.status !== "completed" ? "run" : j.conclusion === "success" ? "ok" : j.conclusion === "skipped" ? "" : "fail"; };
     const runState = !latest ? "" : latest.status !== "completed" ? "run" : latest.conclusion === "success" ? "ok" : "fail";
     const states = [latest ? "ok" : "", jobState("test"), jobState("build-and-push"), jobState("deploy")];
+    // The deploy job passes when no VM is configured, but its real steps are skipped. Do not show that as deployed.
+    const depJob = jobs && jobs.find((x) => x.name === "deploy");
+    const noVm = !!(depJob && depJob.conclusion === "success" && (depJob.steps || []).some((st) => /Pull the new image/.test(st.name) && st.conclusion === "skipped"));
+    if (noVm) states[3] = "";
     if (latest && !jobs) { states[1] = states[2] = states[3] = runState === "ok" ? "ok" : ""; } // job details unavailable: only trust a fully green run
     const failedJob = jobs && jobs.find((x) => x.conclusion === "failure");
     $("#pipeSub").textContent = latest ? "Latest run: " + (latest.head_commit && latest.head_commit.message || latest.display_title || "").split("\n")[0] + (failedJob ? ` · ${failedJob.name} failed` : "") : ghLoading ? "Loading…" : "Waiting for run data";
     $("#pipe").innerHTML = STAGES.map(([b, s], i) => `<div class="stage ${states[i]}"><span class="s-num">${i + 1}</span><b>${b}</b><span>${s}</span></div>`).join('<i class="s-arrow"></i>');
-    const hint = failedJob && failedJob.name === "deploy" ? `<div class="banner" style="margin:0 24px 16px">⚠︎ <span>Tests and the image build passed. The deploy job stopped because the Oracle VM secrets (ORACLE_HOST, ORACLE_USER, ORACLE_SSH_KEY) are not set yet. See deploy/oracle/README.md.</span></div>` : "";
+    const hint = noVm ? `<div class="banner" style="margin:0 24px 16px">ℹ︎ <span>Tests and the image build passed. Deployment to the Oracle Cloud VM was skipped because no VM is configured yet (ORACLE_HOST and ORACLE_SSH_KEY secrets). The stack runs with Docker Compose. See deploy/oracle/README.md.</span></div>` : failedJob && failedJob.name === "deploy" ? `<div class="banner" style="margin:0 24px 16px">⚠︎ <span>Tests and the image build passed. The deploy job stopped because the Oracle VM secrets (ORACLE_HOST, ORACLE_USER, ORACLE_SSH_KEY) are not set yet. See deploy/oracle/README.md.</span></div>` : "";
     const box = $("#ghRuns");
     if (!gh) { box.innerHTML = `<div class="empty"><b>Loading runs…</b>Reading GitHub Actions for ${esc(repo)}</div>`; return; }
     if (gh.error) { box.innerHTML = `<div class="empty"><b>Could not load runs</b>${esc(gh.error)}</div>`; return; }

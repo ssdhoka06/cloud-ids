@@ -86,7 +86,7 @@ window.SITE = {
       images: ["assets/grafana_dashboard.png", "assets/prometheus_alerts.png"], halo: "rgba(255,69,58,.16)" },
 
     { id: "cicd", title: "Oracle Cloud & CI/CD", owner: "Layer 4 · Deployment", kind: "Deployment", status: "progress",
-      text: "Every push to main is tested, built into an ARM image and redeployed on an Oracle Cloud VM by GitHub Actions, then health checked.",
+      text: "Every push to main is tested and built into an ARM Docker image by GitHub Actions, then pushed to the container registry. The last step redeploys it on an Oracle Cloud VM and health checks it. That step runs once the VM exists; until then it is skipped.",
       screen: { big: "CI/CD", label: "TEST → BUILD → DEPLOY" },
       kpis: [["Pipeline jobs", "3"], ["Target", "ARM64 VM"]],
       links: [["Workflow", "https://github.com/ssdhoka06/cloud-ids/blob/main/.github/workflows/deploy.yml"]], images: [], halo: "rgba(25,255,122,.20)" },
