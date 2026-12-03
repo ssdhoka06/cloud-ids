@@ -1,5 +1,5 @@
 /* Features adapted from the team console in frontend/index.html (Layer 3), restyled for this site:
-   load balancer test, deployments (GitHub Actions), monitoring, settings, JSON input,
+   load balancer test, monitoring, settings, JSON input,
    record drawer, attack-rate history chart, model ranking + radar + result uploads,
    plot lightbox, command palette (Ctrl/Cmd K). Uses the bridge window.CIDS from app.js. */
 (function () {
@@ -177,58 +177,6 @@
     btn.disabled = false; btn.textContent = "Send requests"; lbBusy = false;
   };
 
-  /* =============== deployments (GitHub Actions) =============== */
-  let gh = null, ghLoading = false;
-  const STAGES = [["Source", "Push to main"], ["Test", "pytest on a GitHub runner"], ["Build", "Docker image to GHCR"], ["Deploy", "Oracle Cloud VM"]];
-  const stCell = (k, t) => `<span class="st"><span class="dot ${k}"></span>${esc(t)}</span>`;
-  function paintDeploy() {
-    const repo = C.cfg.repo; $("#repoName").textContent = repo; $("#ghOpen").href = `https://github.com/${repo}/actions`;
-    const latest = gh && gh.items && gh.items[0], jobs = (gh && gh.jobs) || null;
-    // Stage state comes from the real per-job results of the latest run (test, build-and-push, deploy)
-    const jobState = (name) => { const j = jobs && jobs.find((x) => x.name === name); return !j ? "" : j.status !== "completed" ? "run" : j.conclusion === "success" ? "ok" : j.conclusion === "skipped" ? "" : "fail"; };
-    const runState = !latest ? "" : latest.status !== "completed" ? "run" : latest.conclusion === "success" ? "ok" : "fail";
-    const states = [latest ? "ok" : "", jobState("test"), jobState("build-and-push"), jobState("deploy")];
-    // The deploy job passes when no VM is configured, but its real steps are skipped. Do not show that as deployed.
-    const depJob = jobs && jobs.find((x) => x.name === "deploy");
-    const noVm = !!(depJob && depJob.conclusion === "success" && (depJob.steps || []).some((st) => /Pull the new image/.test(st.name) && st.conclusion === "skipped"));
-    if (noVm) states[3] = "";
-    if (latest && !jobs) { states[1] = states[2] = states[3] = runState === "ok" ? "ok" : ""; } // job details unavailable: only trust a fully green run
-    const failedJob = jobs && jobs.find((x) => x.conclusion === "failure");
-    $("#pipeSub").textContent = latest ? "Latest run: " + (latest.head_commit && latest.head_commit.message || latest.display_title || "").split("\n")[0] + (failedJob ? ` · ${failedJob.name} failed` : "") : ghLoading ? "Loading…" : "Waiting for run data";
-    $("#pipe").innerHTML = STAGES.map(([b, s], i) => `<div class="stage ${states[i]}"><span class="s-num">${i + 1}</span><b>${b}</b><span>${s}</span></div>`).join('<i class="s-arrow"></i>');
-    const hint = noVm ? `<div class="banner" style="margin:0 24px 16px">ℹ︎ <span>Tests and the image build passed. Deployment to the Oracle Cloud VM was skipped because no VM is configured yet (ORACLE_HOST and ORACLE_SSH_KEY secrets). The stack runs with Docker Compose. See deploy/oracle/README.md.</span></div>` : failedJob && failedJob.name === "deploy" ? `<div class="banner" style="margin:0 24px 16px">⚠︎ <span>Tests and the image build passed. The deploy job stopped because the Oracle VM secrets (ORACLE_HOST, ORACLE_USER, ORACLE_SSH_KEY) are not set yet. See deploy/oracle/README.md.</span></div>` : "";
-    const box = $("#ghRuns");
-    if (!gh) { box.innerHTML = `<div class="empty"><b>Loading runs…</b>Reading GitHub Actions for ${esc(repo)}</div>`; return; }
-    if (gh.error) { box.innerHTML = `<div class="empty"><b>Could not load runs</b>${esc(gh.error)}</div>`; return; }
-    if (!gh.items.length) { box.innerHTML = `<div class="empty"><b>No workflow runs yet</b>Runs appear after the first push.</div>`; return; }
-    box.innerHTML = hint + `<div class="tbl-wrap" style="max-height:none"><table class="tbl"><thead><tr><th>Status</th><th>Commit</th><th>Workflow</th><th>Branch</th><th>Author</th><th>Duration</th><th>Started</th></tr></thead><tbody>
-      ${gh.items.map((x) => {
-        const s = x.status !== "completed" ? ["warn", cap(x.status)] : x.conclusion === "success" ? ["ok", "Success"] : ["bad", cap(x.conclusion || "failed")];
-        const dur = x.run_started_at && x.updated_at && x.status === "completed" ? Math.round((new Date(x.updated_at) - new Date(x.run_started_at)) / 1000) : null;
-        const msg = (x.head_commit && x.head_commit.message || x.display_title || "").split("\n")[0];
-        return `<tr class="click" data-url="${esc(x.html_url)}"><td>${stCell(s[0], s[1])}</td><td><b style="font-weight:500">${esc(msg)}</b><div class="mono muted">${esc(x.head_sha.slice(0, 7))}</div></td>
-          <td>${esc(x.name)}</td><td><span class="tagx">${esc(x.head_branch)}</span></td><td>${esc(x.actor ? x.actor.login : "")}</td>
-          <td>${dur !== null ? (dur >= 60 ? Math.floor(dur / 60) + "m " : "") + (dur % 60) + "s" : "—"}</td><td class="muted">${ago(x.run_started_at || x.created_at)}</td></tr>`; }).join("")}</tbody></table></div>`;
-    $$("#ghRuns tr[data-url]").forEach((tr) => (tr.onclick = () => window.open(tr.dataset.url, "_blank", "noopener")));
-    $("#ghMeta").textContent = gh.at ? "Updated " + ago(gh.at) : "";
-  }
-  async function loadRuns(force) {
-    if (ghLoading || (gh && !force)) return paintDeploy();
-    ghLoading = true; gh = null; paintDeploy();
-    try {
-      const res = await fetch(`https://api.github.com/repos/${C.cfg.repo}/actions/runs?per_page=15`, { headers: { Accept: "application/vnd.github+json" } });
-      if (res.status === 404) throw new Error("Repository not found. If it is private, its runs cannot be read without a token.");
-      if (res.status === 403) throw new Error("GitHub rate limit reached. Try again in a few minutes.");
-      if (!res.ok) throw new Error("GitHub returned HTTP " + res.status);
-      gh = { items: (await res.json()).workflow_runs || [], at: Date.now() };
-      try { // per-job results of the latest run, for the pipeline diagram
-        if (gh.items[0]) { const jr = await fetch(`https://api.github.com/repos/${C.cfg.repo}/actions/runs/${gh.items[0].id}/jobs`, { headers: { Accept: "application/vnd.github+json" } }); if (jr.ok) gh.jobs = (await jr.json()).jobs; }
-      } catch (_) { /* the diagram falls back to the overall run result */ }
-    } catch (e) { gh = { error: e.message || "Network error" }; }
-    ghLoading = false; paintDeploy();
-  }
-  $("#ghRefresh").onclick = () => loadRuns(true);
-
   /* =============== monitoring =============== */
   function refreshMonitoring() {
     if (!$("#v-monitor").classList.contains("on")) return;
@@ -283,7 +231,7 @@
   }));
 
   /* =============== command palette =============== */
-  const PAGES = [["overview", "Overview"], ["how", "How it works"], ["analyze", "Analyze traffic"], ["history", "History"], ["lb", "Load balancer"], ["deploy", "Deployments"],
+  const PAGES = [["overview", "Overview"], ["how", "How it works"], ["analyze", "Analyze traffic"], ["history", "History"], ["lb", "Load balancer"], 
     ["system", "System status"], ["models", "Models"], ["monitor", "Monitoring"], ["settings", "Settings"]];
   const CMDS = () => [
     ...PAGES.map(([id, t]) => ({ t, k: "Page", go: () => (location.hash = id) })),
@@ -325,7 +273,6 @@
     onView(v) {
       closeDrawer(); paintCount();
       if (v === "lb") setTimeout(drawWires, 50);
-      if (v === "deploy") loadRuns(false);
       if (v === "monitor") { refreshMonitoring(); probeStack(); }
       if (v === "settings") paintSettings();
     },
