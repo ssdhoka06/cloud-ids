@@ -1,5 +1,6 @@
 | Model | Type | Accuracy | Precision | Recall | F1-score | ROC-AUC | Train time (s) |
 |---|---|---|---|---|---|---|---|
+| CNN-LSTM | Deep learning | 0.7530 | 0.7918 | 0.7530 | 0.7318 | 0.9284 | 1205.7 |
 | CNN | Deep learning | 0.7436 | 0.7476 | 0.7436 | 0.7174 | 0.9317 | 804.4 |
 | LSTM | Deep learning | 0.7452 | 0.7856 | 0.7452 | 0.7112 | 0.9151 | 1013.7 |
 | DNN | Deep learning | 0.7814 | 0.8077 | 0.7814 | 0.7631 | 0.9160 | 81.0 |

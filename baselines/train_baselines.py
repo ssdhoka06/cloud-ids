@@ -96,7 +96,7 @@ def evaluate(model_name, y_true, y_prob, class_names, train_seconds, extra=None)
     """Uses Person 2's common.evaluate if it exists, otherwise a local copy with identical keys."""
     try:
         from common.evaluate import evaluate_model
-        metrics = evaluate_model(model_name, y_true, y_prob, class_names)
+        metrics = evaluate_model(model_name, y_true, y_prob, class_names, train_seconds=train_seconds)
         if extra:
             metrics.update(extra)
             (RESULTS_DIR / f"results_{model_name}.json").write_text(json.dumps(metrics, indent=2))

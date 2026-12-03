@@ -225,7 +225,7 @@ def main():
 
     try:
         from common.evaluate import evaluate_model  # Person 2's shared evaluation
-        metrics = evaluate_model(model_name, y_test, y_prob, classes)
+        metrics = evaluate_model(model_name, y_test, y_prob, classes, train_seconds=train_seconds)
     except ImportError:
         metrics = evaluate_local(model_name, y_test, y_prob, classes, train_seconds)
 
